@@ -3,7 +3,23 @@
 Core product: Project Counsel. Companions (Plannotator, Cloudflare Security
 Audit) are optional and independently managed.
 
-## Quick start (interactive)
+## Install with npx (the supported method)
+
+```bash
+npx project-counsel
+npx project-counsel --local --agent opencode --companions none --yes
+npx project-counsel@latest --update --yes
+```
+
+Requires Node.js 18+ and network access to the npm registry on first run.
+Nothing is installed permanently; `npx` fetches the package to its cache and
+runs the installer. Use `@latest` when you want to force the newest published
+version instead of a cached one.
+
+The npm package only delivers the CLI wrapper. All installation logic stays in
+`install/install.sh` and `install/install.ps1`.
+
+## Direct scripts
 
 Linux / macOS:
 ```bash

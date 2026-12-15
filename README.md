@@ -100,6 +100,20 @@ Full layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Installation
 
+### via npx (the supported install method)
+
+```bash
+npx project-counsel                          # interactive
+npx project-counsel --local --agent opencode --companions none --yes
+npx project-counsel@latest --update --yes    # force the latest published version
+```
+
+One command, nothing installed permanently. The npm package is only the
+delivery vehicle; its CLI is a thin cross-platform wrapper, and the shell and
+PowerShell installers remain the single source of truth for behavior.
+
+### Direct scripts
+
 Interactive (see [docs/INSTALLATION.md](docs/INSTALLATION.md)):
 
 ```bash

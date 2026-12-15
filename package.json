@@ -1,0 +1,52 @@
+{
+  "name": "project-counsel",
+  "version": "1.0.0",
+  "description": "Universal AI engineering review board and whole-product auditor. Installs the Project Counsel skill into supported coding agents.",
+  "bin": {
+    "project-counsel": "bin/project-counsel.js"
+  },
+  "files": [
+    "bin/",
+    "SKILL.md",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "VERSION",
+    "references/",
+    "adapters/",
+    "integrations/",
+    "assets/",
+    "install/",
+    "config/",
+    "docs/",
+    "tests/"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node bin/project-counsel.js --help && python tests/verify.py",
+    "verify": "python tests/verify.py"
+  },
+  "keywords": [
+    "engineering-audit",
+    "code-review",
+    "ai-agent-skill",
+    "security-audit",
+    "dependency-updates",
+    "seo-aeo-geo",
+    "software-architecture"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Beso1227/project-counsel.git"
+  },
+  "homepage": "https://github.com/Beso1227/project-counsel#readme",
+  "bugs": {
+    "url": "https://github.com/Beso1227/project-counsel/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

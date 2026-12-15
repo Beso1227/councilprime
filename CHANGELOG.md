@@ -19,3 +19,5 @@ Initial complete release.
 - Static verifier and representative invocation prompts; honest compatibility
   matrix marking host activation as unverified until tested.
 - README, installation guide, architecture, LICENSE, version.
+- npm package with a cross-platform CLI wrapper; supported install method is
+  `npx project-counsel`.

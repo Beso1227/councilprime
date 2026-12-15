@@ -28,6 +28,7 @@ def read(rel: str) -> str:
 # 1. Required files
 required = [
     "SKILL.md", "README.md", "LICENSE", "VERSION", "CHANGELOG.md",
+    "package.json", "bin/project-counsel.js",
     "references/automatic-invocation.md", "references/audit-selection.md",
     "references/project-discovery.md", "references/whole-product-inspection.md",
     "references/engineering-assessments.md", "references/ui-ux.md",
@@ -81,6 +82,22 @@ try:
     ok("prompt ids unique", len(ids) == len(set(ids)))
 except Exception as exc:  # noqa: BLE001
     ok("prompts.json valid JSON", False, str(exc))
+
+# 5b. npm package
+try:
+    pkg = json.loads(read("package.json"))
+    ok("package.json valid JSON", True)
+    ok("package name", pkg.get("name") == "project-counsel")
+    ok("package bin entry", "project-counsel" in pkg.get("bin", {}))
+    ok("package files whitelist", isinstance(pkg.get("files"), list) and "install/" in pkg["files"])
+    ok("package zero runtime deps", not pkg.get("dependencies"))
+    ok("package node engine", int(pkg.get("engines", {}).get("node", "0").split(">=")[-1]) >= 18)
+except Exception as exc:  # noqa: BLE001
+    ok("package.json valid JSON", False, str(exc))
+binjs = read("bin/project-counsel.js")
+ok("bin has node shebang", binjs.startswith("#!/usr/bin/env node"))
+ok("bin wraps both installers", "install.ps1" in binjs and "install.sh" in binjs)
+ok("bin maps CLI flags", "--companions" in binjs and "-Companions" in binjs)
 
 # 6. Compatibility matrix honest statuses
 matrix = read("docs/compatibility-matrix.md")
