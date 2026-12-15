@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Project Counsel — safe uninstaller (Linux / macOS)
+# Removes only Project Counsel-owned files. Never deletes shared parent dirs,
+# user-managed skills, or unrelated configuration. Companions are separate.
+set -euo pipefail
+
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCOPE="local"; AGENT=""; PROJECT="$PWD"; YES=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --local) SCOPE="local"; shift ;;
+    --global) SCOPE="global"; shift ;;
+    --agent) AGENT="${2:-}"; shift 2 ;;
+    --project) PROJECT="${2:-}"; shift 2 ;;
+    --yes) YES=1; shift ;;
+    *) shift ;;
+  esac
+done
+
+log(){ printf '[PC] %s\n' "$*"; }
+err(){ printf '[PC] ERROR: %s\n' "$*" >&2; }
+
+AGENTS=(
+  "opencode|$HOME/.config/opencode/skills"
+  "codex|$HOME/.codex/skills"
+  "claude-code|$HOME/.claude/skills"
+  "cursor|$HOME/.cursor/rules"
+  "windsurf|$HOME/.windsurf/rules"
+  "gemini-cli|$HOME/.gemini/skills"
+  "github-copilot|$HOME/.config/github-copilot/skills"
+  "cline|$HOME/.cline/rules"
+  "roo-code|$HOME/.roo/rules"
+)
+
+dest_for(){
+  local id="$1" base="$2"
+  if [ "$SCOPE" = "global" ]; then printf '%s/project-counsel' "$base"; return; fi
+  case "$id" in
+    opencode) printf '%s/.opencode/skills/project-counsel' "$PROJECT" ;;
+    codex) printf '%s/.codex/skills/project-counsel' "$PROJECT" ;;
+    claude-code) printf '%s/.claude/skills/project-counsel' "$PROJECT" ;;
+    cursor) printf '%s/.cursor/rules/project-counsel' "$PROJECT" ;;
+    windsurf) printf '%s/.windsurf/rules/project-counsel' "$PROJECT" ;;
+    gemini-cli) printf '%s/.gemini/skills/project-counsel' "$PROJECT" ;;
+    github-copilot) printf '%s/.github/skills/project-counsel' "$PROJECT" ;;
+    cline) printf '%s/.cline/rules/project-counsel' "$PROJECT" ;;
+    roo-code) printf '%s/.roo/rules/project-counsel' "$PROJECT" ;;
+  esac
+}
+
+log "PROJECT COUNSEL — UNINSTALL"
+targets=()
+for row in "${AGENTS[@]}"; do
+  id="${row%%|*}"; base="${row#*|}"
+  if [ -n "$AGENT" ] && [ "$AGENT" != "$id" ]; then continue; fi
+  d="$(dest_for "$id" "$base")"
+  [ -e "$d" ] && targets+=("$d")
+done
+
+if [ ${#targets[@]} -eq 0 ]; then log "No Project Counsel installation found."; exit 0; fi
+
+log "Will remove (Project Counsel-owned only):"
+for d in "${targets[@]}"; do log "  - $d"; done
+if [ "$YES" -ne 1 ]; then
+  read -r -p "Remove these directories? [y/N] " ans
+  case "$ans" in y|Y|yes|YES) ;; *) log "Cancelled."; exit 0 ;; esac
+fi
+
+for d in "${targets[@]}"; do
+  # Only remove if it looks like our install (has SKILL.md we shipped).
+  if [ -f "$d/SKILL.md" ]; then
+    rm -rf "$d" && log "Removed: $d"
+    case "$d" in
+      */.codex/skills/project-counsel)
+        adir="$(dirname "$(dirname "$d")")/agents"
+        marker="$adir/.pc-managed-openai-yaml"
+        if [ -f "$marker" ]; then
+          rm -f "$adir/openai.yaml" "$marker"
+          log "Removed managed config: $adir/openai.yaml"
+        fi ;;
+    esac
+  else err "Refusing to remove unrecognized directory: $d"; fi
+done
+
+log "Companions are managed separately (Plannotator, Cloudflare Security Audit)."
+log "Uninstall complete."
+exit 0

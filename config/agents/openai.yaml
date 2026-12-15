@@ -1,0 +1,19 @@
+name: project-counsel
+description: >-
+  Universal AI engineering review board and whole-product auditor. Use
+  AUTOMATICALLY for complex or multi-file changes, architecture decisions,
+  major refactoring, technical debt, repository-wide analysis, cross-component
+  debugging, reliability and performance work; security reviews, auth/authz,
+  vulnerabilities and threat models; UI/UX, design-system, accessibility and
+  frontend-architecture assessments; dependency, framework, runtime, skill,
+  plugin and MCP updates and deprecated-tech detection; SEO, AEO, GEO,
+  discoverability, CRO and ASO audits; cross-platform, infrastructure, CI/CD,
+  cloud, packaging and distribution work; whole-project audits, implementation
+  plans and verified post-implementation re-audits. It assembles specialist
+  reviewers, verifies findings with evidence, scores six engineering pillars,
+  waits for authorization, and supervises approved implementation. Do NOT invoke
+  for trivial typos, isolated edits, basic formatting, or non-engineering
+  questions. Loading it does not start an audit: when an audit or maintenance
+  assessment is initiated with unspecified scope, present the predefined scope
+  selector first and never launch a full audit automatically.
+allow_implicit_invocation: true

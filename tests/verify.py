@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Project Counsel static verification.
+
+Validates structure, frontmatter, cross-references, metadata, adapters,
+companion provenance, installer flags, and docs. No external network calls.
+Exit 0 when all checks pass, 1 otherwise.
+"""
+from __future__ import annotations
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PASS: list[str] = []
+FAIL: list[str] = []
+
+def ok(name: str, cond: bool, detail: str = "") -> None:
+    (PASS if cond else FAIL).append(name + ((" — " + detail) if detail and not cond else ""))
+
+def read(rel: str) -> str:
+    p = ROOT / rel
+    if not p.is_file():
+        ok(f"exists: {rel}", False, "missing file")
+        return ""
+    return p.read_text(encoding="utf-8", errors="replace")
+
+# 1. Required files
+required = [
+    "SKILL.md", "README.md", "LICENSE", "VERSION", "CHANGELOG.md",
+    "references/automatic-invocation.md", "references/audit-selection.md",
+    "references/project-discovery.md", "references/whole-product-inspection.md",
+    "references/engineering-assessments.md", "references/ui-ux.md",
+    "references/seo-aeo-geo.md", "references/software-maintenance.md",
+    "references/security.md", "references/specialist-roles.md",
+    "references/subagent-orchestration.md", "references/evidence-verification.md",
+    "references/planning.md", "references/implementation.md",
+    "references/persistent-memory.md", "references/traceability.md",
+    "references/post-implementation-verification.md",
+    "adapters/opencode.md", "adapters/codex.md", "adapters/claude-code.md",
+    "adapters/cursor.md", "adapters/windsurf.md", "adapters/gemini-cli.md",
+    "adapters/github-copilot.md", "adapters/cline.md", "adapters/roo-code.md",
+    "integrations/cloudflare-security-audit.md", "integrations/plannotator.md",
+    "assets/audit-selector.md", "assets/scope-ledger-template.md",
+    "assets/finding-template.md", "assets/report-template.md", "assets/plan-template.md",
+    "install/install.sh", "install/install.ps1", "install/uninstall.sh", "install/uninstall.ps1",
+    "config/agents/openai.yaml", "config/invocation-tests.yaml",
+    "tests/prompts.json", "tests/README.md", "tests/verify.py",
+    "docs/compatibility-matrix.md", "docs/INSTALLATION.md", "docs/ARCHITECTURE.md",
+]
+for rel in required:
+    ok(f"exists: {rel}", (ROOT / rel).is_file())
+
+# 2. SKILL.md frontmatter
+skill = read("SKILL.md")
+ok("SKILL.md has frontmatter", skill.startswith("---\n"))
+ok("SKILL.md name is project-counsel", bool(re.search(r'^name:\s*project-counsel\s*$', skill, re.M)))
+ok("SKILL.md has description", bool(re.search(r'^description:', skill, re.M)))
+ok("SKILL.md not user-invoked (no disable-model-invocation)", "disable-model-invocation" not in skill)
+ok("SKILL.md does not disable opencode autoinvoke", "opencode/autoinvoke: false" not in skill)
+for kw in ["Full Project Audit", "six", "Stage 1", "Stage 2", "Stage 3", "re-audit", "Cloudflare", "Plannotator"]:
+    ok(f"SKILL.md covers '{kw}'", kw.lower() in skill.lower())
+
+# 3. Codex config
+codex = read("config/agents/openai.yaml")
+ok("openai.yaml name", bool(re.search(r'^name:\s*project-counsel', codex, re.M)))
+ok("openai.yaml allow_implicit_invocation true", "allow_implicit_invocation: true" in codex)
+ok("openai.yaml has description", "description:" in codex)
+
+# 4. Cross-references: every `references/...` / `assets/...` / `integrations/...` path named in SKILL.md exists
+for rel in sorted(set(re.findall(r'(?:references|assets|integrations|adapters|docs|config|tests)/[A-Za-z0-9_.\-/]+\.(?:md|yaml|json|py|sh|ps1)', skill))):
+    ok(f"SKILL.md ref resolves: {rel}", (ROOT / rel).is_file())
+
+# 5. Invocation tests JSON
+try:
+    data = json.loads(read("tests/prompts.json"))
+    ok("prompts.json valid JSON", True)
+    for key in ("positive", "negative", "scope_gate"):
+        ok(f"prompts.json has {key}", key in data and len(data[key]) > 0)
+    ids = [i["id"] for k in ("positive", "negative", "scope_gate") for i in data[k]]
+    ok("prompt ids unique", len(ids) == len(set(ids)))
+except Exception as exc:  # noqa: BLE001
+    ok("prompts.json valid JSON", False, str(exc))
+
+# 6. Compatibility matrix honest statuses
+matrix = read("docs/compatibility-matrix.md")
+ok("matrix has verified status column", "| Verification" in matrix or "Verification" in matrix)
+ok("matrix mentions unverified", "unverified" in matrix.lower())
+
+# 7. Companion provenance
+cf = read("integrations/cloudflare-security-audit.md")
+for token in ["github.com/cloudflare/security-audit-skill", "security-audit", "MIT", "sandbox", "Do not"]:
+    ok(f"Cloudflare adapter mentions '{token}'", token.lower() in cf.lower())
+pl = read("integrations/plannotator.md")
+for token in ["plannotator.ai", "docs.plannotator.ai", "Markdown", "Do not silently install"]:
+    ok(f"Plannotator adapter mentions '{token}'", token.lower() in pl.lower())
+
+# 8. Installer flags present
+inst_sh = read("install/install.sh")
+inst_ps = read("install/install.ps1")
+for flag in ["--local", "--global", "--agent", "--all", "--project", "--companions", "--help", "--update", "--uninstall"]:
+    ok(f"install.sh supports {flag}", flag in inst_sh)
+for flag in ["-Local", "-Global", "-Agent", "-All", "-Project", "-Companions", "-Help", "-Update", "-Uninstall"]:
+    ok(f"install.ps1 supports {flag}", flag in inst_ps)
+ok("install.sh has review step", "REVIEW" in inst_sh)
+ok("uninstallers refuse unknown dirs", "Refusing to remove unrecognized" in read("install/uninstall.sh") or "Refusing" in read("install/uninstall.ps1"))
+
+# 9. No divergent methodology: adapters point to canonical SKILL.md
+for a in sorted((ROOT / "adapters").glob("*.md")):
+    txt = a.read_text(encoding="utf-8", errors="replace")
+    ok(f"adapter points to canonical: {a.name}", "SKILL.md" in txt)
+
+# 10. Scope selector options
+sel = read("assets/audit-selector.md")
+ok("selector has full audit option", "FULL PROJECT AUDIT" in sel)
+ok("selector has specific areas option", "SELECT SPECIFIC AUDIT AREAS" in sel)
+for cat in ["Product & Business", "UI & UX", "Engineering", "Platforms", "Infrastructure", "SEO & Growth", "Maintenance & Updates", "Other"]:
+    ok(f"selector has category {cat}", cat in sel)
+
+print(f"PASS: {len(PASS)}   FAIL: {len(FAIL)}")
+for f in FAIL:
+    print("  FAIL:", f)
+sys.exit(1 if FAIL else 0)

@@ -1,0 +1,18 @@
+# Environment/harness runtime artifacts (not part of the product)
+.github/modernize/.runtime/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Logs and local state
+*.log
+.pc-state/

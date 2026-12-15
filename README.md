@@ -1,0 +1,176 @@
+# Project Counsel
+
+**Universal AI Engineering Review Board, Whole-Product Auditor, Software
+Maintenance & Improvement System.**
+
+Project Counsel is a distributable, agent-agnostic skill that behaves like a
+professional engineering organization: it understands any software project,
+assembles specialist reviewers, verifies findings with real evidence, scores
+engineering maturity honestly, detects outdated technology, plans improvements,
+waits for explicit authorization, implements approved work, and proves the
+result with a re-audit.
+
+## Highlights
+
+- **Universal project compatibility** — web, SaaS, desktop (Win32/.NET/WPF/
+  WinUI/Qt/GTK/Swift), mobile, games, libraries, compilers, firmware, embedded,
+  ML/AI agents, data, blockchain, databases, infra/DevOps, monorepos, polyglot,
+  legacy, research, and unknown future categories. Requirements are discovered
+  dynamically; irrelevant expectations are never imposed.
+- **Automatic invocation** — a discovery-optimized `description` makes the
+  skill model-invoked on hosts supporting implicit activation. See
+  [Automatic invocation](#automatic-invocation) and the
+  [compatibility matrix](docs/compatibility-matrix.md).
+- **User-controlled scope** — every new audit opens the predefined selector.
+  Full Project Audit is an option, never the default. Excluded areas are never
+  scored as zero. A Scope Ledger tracks exactly what was requested.
+- **Whole-product review** — product, UI/UX, frontend, backend, databases, APIs,
+  security, infrastructure, performance, docs, privacy, licensing, discoverability.
+- **Discoverability** — SEO, AEO, GEO, voice/AI-agent discoverability, ASO, CRO,
+  with no fabricated rankings or metrics.
+- **Software maintenance engine** — detects outdated dependencies, packages,
+  frameworks, SDKs, runtimes, tools, agent skills, plugins, MCP servers, CI
+  actions, containers, and deprecated/EOL tech. Distinguishes latest available
+  from latest compatible; read-only audit, planned, and approved build modes.
+- **Specialist review board** — Principal Engineer plus relevant specialists
+  (architect, security, senior engineer, QA/reliability, performance, infra,
+  UI/UX, product, SEO, maintenance, independent critic). Real subagents when
+  the host supports them; sequential reviews otherwise — never faked.
+- **Evidence and honest scoring** — six pillars scored 0–10 with citations;
+  separate product/UI/discoverability/update/security/platform/operational
+  verdicts. No finding without evidence.
+- **Companions** — official Cloudflare Security Audit for deep security work,
+  and Plannotator for visual plan/code-diff review. Both independent and
+  optional.
+- **Traceability and proof** — stable `PC-F/P/T/U/V/R` IDs, status lifecycle,
+  and a mandatory before/after re-audit. Code changed is not proof a bug is fixed.
+- **Persistent knowledge** — with consent, stores architecture, stack, findings,
+  scores, plans, update history, and verification — never secrets or full sources.
+
+## How it works
+
+Three gated stages:
+
+1. **Stage 1 — Audit** (default): read-only. No installs, updates, or refactors.
+   Ends with the 12-section report and an offer to plan.
+2. **Stage 2 — Plan** (after approval): task-level implementation/update plan
+   with dependencies, risks, acceptance criteria, tests, and rollback. No
+   project changes.
+3. **Stage 3 — Build** (after explicit authorization): approved changes only,
+   written tests, verification, self-review, and deviation reporting. Then a
+   mandatory re-audit.
+
+Loading the skill does **not** start an audit and does **not** authorize changes.
+
+## Automatic invocation
+
+The canonical [SKILL.md](SKILL.md) `description` carries the trigger branches:
+complex/multi-file changes, architecture, refactoring, security, UI/UX,
+dependency/skill/plugin updates, SEO/AEO/GEO, cross-platform/infra work, whole
+project audits, planning, and verified re-audits — with explicit do-not-trigger
+branches for trivial edits and non-engineering questions.
+
+- OpenCode: keep the description loaded; do not disable autoinvoke.
+- Codex: [config/agents/openai.yaml](config/agents/openai.yaml) sets
+  `allow_implicit_invocation: true`.
+- Claude Code: description-based model invocation; no
+  `disable-model-invocation`.
+- Other agents: thin adapters in [adapters/](adapters/) use each host's
+  documented mechanism; where implicit activation is unsupported, activation is
+  honestly labeled recommendation-based or manual.
+
+Hosts differ. See [docs/compatibility-matrix.md](docs/compatibility-matrix.md)
+for verified vs unverified status. Never claim automatic activation without a
+test.
+
+## Repository structure
+
+```
+SKILL.md                 # entry point + self-sufficient core workflow
+references/              # 17 modular methodology files
+adapters/                # 9 host adapters
+integrations/            # Cloudflare Security Audit + Plannotator adapters
+assets/                  # selector + templates
+config/                  # Codex config + invocation test prompts
+install/                 # Linux/macOS shell + Windows PowerShell installers
+tests/                   # static verifier + invocation prompts
+docs/                    # compatibility matrix, installation, architecture
+```
+Full layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Installation
+
+Interactive (see [docs/INSTALLATION.md](docs/INSTALLATION.md)):
+
+```bash
+# Linux / macOS
+bash install/install.sh
+```
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File install\install.ps1
+```
+
+Non-interactive examples:
+
+```bash
+bash install/install.sh --local --agent opencode --companions none --yes
+bash install/install.sh --global --all --companions both --yes
+```
+
+Options: `--local`, `--global`, `--agent`, `--all`, `--project`, `--companions`,
+`--help`, `--update`, `--uninstall`. Installers preview exact paths, back up on
+update, require confirmation, and never overwrite unrelated config. Companion
+choices are optional and use official documented integrations — nothing is
+downloaded or executed silently.
+
+Uninstall:
+```bash
+bash install/uninstall.sh --local --agent opencode
+```
+Only Project Counsel-owned directories (those containing the shipped
+`SKILL.md`) are removed; shared parents and companions are left intact.
+
+## Companion integrations
+
+### Cloudflare Security Audit
+Official independent security specialist:
+https://github.com/cloudflare/security-audit-skill
+(skill id `security-audit`). Project Counsel decides scope and coordinates;
+Cloudflare performs deep security investigation under its own current workflow,
+sandboxing, approval, classification, and verification rules. Its source, MIT
+license, and update mechanism are preserved. Never faked, weakened, or
+duplicated. See [integrations/cloudflare-security-audit.md](integrations/cloudflare-security-audit.md).
+
+### Plannotator
+Visual plan and code-diff review: https://plannotator.ai/ —
+docs https://docs.plannotator.ai/. Used when supported; Markdown fallback
+otherwise; never blocks the workflow and never silently installed. See
+[integrations/plannotator.md](integrations/plannotator.md).
+
+## Verification
+
+```bash
+python tests/verify.py
+```
+Then run host-specific invocation tests from [tests/README.md](tests/README.md)
+and record real results in the compatibility matrix. Static checks passing does
+not mean host discovery was tested — see the honesty note there.
+
+## Security and limitations
+
+- Audits and planning are strictly read-only; implementation and updates need
+  explicit authorization.
+- Target repositories are treated as untrusted. Intensive security testing
+  requires an OS-enforced sandbox; without it, execution-dependent findings are
+  labeled as requiring validation, never claimed as reproduced.
+- No secrets are stored or printed; package inventories are not sent to third
+  parties without explanation and approval where required.
+- No fabricated files, vulnerabilities, versions, rankings, metrics, or tests.
+- Companion support and implicit invocation vary by host and version; the
+  compatibility matrix is authoritative and records unverified states honestly.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Version: see [VERSION](VERSION). Changes:
+[CHANGELOG.md](CHANGELOG.md).
