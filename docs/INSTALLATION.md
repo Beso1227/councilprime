@@ -50,8 +50,15 @@ PowerShell equivalents use `-Local`, `-Global`, `-Agent`, `-All`, `-Project`,
 `--companions plannotator|cloudflare|both|none`, `--yes`, `--update`,
 `--uninstall`, `--help`.
 
-Supported agent ids: `opencode`, `codex`, `claude-code`, `cursor`, `windsurf`,
-`gemini-cli`, `github-copilot`, `cline`, `roo-code`.
+Documented-destination agent ids: `opencode`, `codex`, `claude-code`, `cursor`,
+`windsurf`, `gemini-cli`, `github-copilot`, `cline`, `roo-code`.
+
+Also supported: `aider`, `continue`, `sourcegraph-cody`, `tabnine`, `amazon-q`,
+`jetbrains-junie`, `kiro`, `trae`, `qwen-code`, `augment-code`, `openhands`,
+`devin`, `goose`, `zed`, `void`, `kilo-code`, `crush`, `amp`, `droid`, `replit`,
+`antigravity`, `codebuddy`, `iflow-cli`, `codebuff`. Any other simple id uses a
+clearly labeled generic fallback path shown in the review step. Full coverage
+policy: [`docs/agent-support.md`](agent-support.md).
 
 ## Update
 Backs up the existing install, then reinstalls the canonical skill. Companions

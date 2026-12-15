@@ -48,6 +48,7 @@ required = [
     "config/agents/openai.yaml", "config/invocation-tests.yaml",
     "tests/prompts.json", "tests/README.md", "tests/verify.py",
     "docs/compatibility-matrix.md", "docs/INSTALLATION.md", "docs/ARCHITECTURE.md",
+    "docs/agent-support.md",
 ]
 for rel in required:
     ok(f"exists: {rel}", (ROOT / rel).is_file())
@@ -123,7 +124,12 @@ ok("install.sh has review step", "REVIEW" in inst_sh)
 ok("uninstallers refuse unknown dirs", "Refusing to remove unrecognized" in read("install/uninstall.sh") or "Refusing" in read("install/uninstall.ps1"))
 
 # 9. No divergent methodology: adapters point to canonical SKILL.md
-for a in sorted((ROOT / "adapters").glob("*.md")):
+adapters = sorted((ROOT / "adapters").glob("*.md"))
+ok("broad adapter coverage (>=30)", len(adapters) >= 30, f"found {len(adapters)}")
+support_doc = read("docs/agent-support.md")
+for aid in ["aider", "kiro", "generic", "opencode", "codebuff"]:
+    ok(f"agent-support.md covers {aid}", aid in support_doc)
+for a in adapters:
     txt = a.read_text(encoding="utf-8", errors="replace")
     ok(f"adapter points to canonical: {a.name}", "SKILL.md" in txt)
 

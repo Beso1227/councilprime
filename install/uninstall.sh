@@ -32,6 +32,8 @@ AGENTS=(
   "roo-code|$HOME/.roo/rules"
 )
 
+is_catalog_agent(){ for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done; return 1; }
+
 dest_for(){
   local id="$1" base="$2"
   if [ "$SCOPE" = "global" ]; then printf '%s/project-counsel' "$base"; return; fi
@@ -56,6 +58,16 @@ for row in "${AGENTS[@]}"; do
   d="$(dest_for "$id" "$base")"
   [ -e "$d" ] && targets+=("$d")
 done
+
+# Generic fallback ids (including any unlisted agent).
+if [ -n "$AGENT" ] && ! is_catalog_agent "$AGENT" && [[ "$AGENT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+  if [ "$SCOPE" = "global" ]; then
+    d="$HOME/.config/$AGENT/skills/project-counsel"
+  else
+    d="$PROJECT/.agents/$AGENT/project-counsel"
+  fi
+  [ -e "$d" ] && targets+=("$d")
+fi
 
 if [ ${#targets[@]} -eq 0 ]; then log "No Project Counsel installation found."; exit 0; fi
 

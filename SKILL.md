@@ -153,6 +153,8 @@ Never skip a gate. "Loading Project Counsel" is not approval for any stage.
 | `references/post-implementation-verification.md` | Stage 3 completion re-audit |
 
 Adapters in `adapters/` only map this methodology to a host's native mechanism;
-they never redefine it. Companions in `integrations/` stay independent. See
+they never redefine it. `adapters/generic.md` covers any agent not listed, and
+`docs/agent-support.md` records the full coverage policy and honest activation
+levels. Companions in `integrations/` stay independent. See
 `docs/compatibility-matrix.md` for verified invocation support and
 `README.md` for installation and usage.

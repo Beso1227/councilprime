@@ -50,9 +50,15 @@ Usage: install.sh [options]
   --uninstall          Remove Project Counsel-owned files (see uninstall.sh)
   --help               Show this help
 
-Supported agents:
+Supported agents (documented destinations):
   opencode codex claude-code cursor windsurf gemini-cli
   github-copilot cline roo-code
+
+Also supported: aider continue sourcegraph-cody tabnine amazon-q
+jetbrains-junie kiro trae qwen-code augment-code openhands devin goose zed
+void kilo-code crush amp droid replit antigravity codebuddy iflow-cli codebuff
+Any other simple id uses a clearly labeled generic fallback path shown for
+review. See docs/agent-support.md.
 
 All destinations follow each agent's documented skill/rules convention and
 are shown for review before any file is written. Companion installs print
@@ -85,6 +91,36 @@ AGENTS=(
   "roo-code|Roo Code|$HOME/.roo/rules"
 )
 
+# Broad coverage. Each entry: id|detection-command (best effort). For any id
+# not in AGENTS, a clearly labeled generic fallback path is used and shown in
+# the review step. Never claim a documented path without verifying it.
+EXTRA_AGENTS=(
+  "aider|aider"
+  "continue|continue"
+  "sourcegraph-cody|cody"
+  "tabnine|tabnine"
+  "amazon-q|q"
+  "jetbrains-junie|junie"
+  "kiro|kiro"
+  "trae|trae"
+  "qwen-code|qwen"
+  "augment-code|auggie"
+  "openhands|openhands"
+  "devin|devin"
+  "goose|goose"
+  "zed|zed"
+  "void|void"
+  "kilo-code|kilo"
+  "crush|crush"
+  "amp|amp"
+  "droid|droid"
+  "replit|replit"
+  "antigravity|antigravity"
+  "codebuddy|codebuddy"
+  "iflow-cli|iflow"
+  "codebuff|codebuff"
+)
+
 detect_agents() {
   local out=""
   for row in "${AGENTS[@]}"; do
@@ -101,11 +137,25 @@ detect_agents() {
       roo-code)   [ -d "$HOME/.roo" ] && out="$out $id" ;;
     esac
   done
+  for row in "${EXTRA_AGENTS[@]}"; do
+    local id="${row%%|*}" cmd="${row##*|}"
+    command -v "$cmd" >/dev/null 2>&1 && out="$out $id"
+  done
   printf '%s' "$out"
 }
 
-display_for() { local id="$1"; for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$id" ] && { printf '%s' "${row#*|}"; return; }; done; printf '%s' "$id"; }
-global_base() { local id="$1"; for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$id" ] && { printf '%s' "${row##*|}"; return; }; done; }
+display_for() {
+  local id="$1" rest
+  for row in "${AGENTS[@]}"; do
+    [ "${row%%|*}" = "$id" ] && { rest="${row#*|}"; printf '%s' "${rest%%|*}"; return; }
+  done
+  printf '%s' "$id"
+}
+global_base() {
+  local id="$1"
+  for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$id" ] && { printf '%s' "${row##*|}"; return; }; done
+  printf '%s/.config/%s/skills' "$HOME" "$id"
+}
 
 dest_for() {
   local id="$1"
@@ -123,12 +173,18 @@ dest_for() {
       github-copilot) printf '%s/.github/skills/project-counsel' "$PROJECT" ;;
       cline)      printf '%s/.cline/rules/project-counsel' "$PROJECT" ;;
       roo-code)   printf '%s/.roo/rules/project-counsel' "$PROJECT" ;;
-      *)          printf '%s/project-counsel' "$PROJECT" ;;
+      *)          printf '%s/.agents/%s/project-counsel' "$PROJECT" "$id" ;;
     esac
   fi
 }
 
-valid_agent() { for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done; return 1; }
+is_catalog_agent() { for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done; return 1; }
+valid_agent() {
+  for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done
+  for row in "${EXTRA_AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done
+  [[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] && return 0
+  return 1
+}
 
 # ---- selections ------------------------------------------------------------
 if [ "$ALL" -eq 1 ]; then
@@ -177,6 +233,7 @@ log "Targets:"
 for id in $TARGETS; do
   valid_agent "$id" || { warn "Skipping unsupported agent: $id"; continue; }
   log "  - $(display_for "$id") -> $(dest_for "$id")"
+  is_catalog_agent "$id" || log "      (generic fallback — verify against this agent's docs)"
 done
 hr
 if [ "$ASSUME_YES" -ne 1 ]; then
@@ -188,6 +245,7 @@ fi
 install_one() {
   local id="$1" dest; dest="$(dest_for "$id")"
   log "Installing Project Counsel for $(display_for "$id") -> $dest"
+  is_catalog_agent "$id" || warn "Generic fallback path — verify against the agent's docs."
   if [ "$UPDATE" -eq 1 ] && [ -e "$dest" ]; then
     local bak="${dest}.pc-bak.$(date +%s)"
     mv "$dest" "$bak" && log "  Backup: $bak"

@@ -47,6 +47,18 @@ foreach($a in $agents){
   $d = DestFor $a.id (GlobalFor $a.id) $Project $scope
   if(Test-Path $d){ $targets += $d }
 }
+if($Agent){
+  $known = $false
+  foreach($a in $agents){ if($a.id -eq $Agent){ $known = $true } }
+  if(-not $known -and $Agent -match '^[a-z0-9][a-z0-9-]*$'){
+    if($scope -eq 'global'){
+      $d = Join-Path (Join-Path (Join-Path $env:USERPROFILE '.config') $Agent) 'skills\project-counsel'
+    } else {
+      $d = Join-Path $Project ('.agents\' + $Agent + '\project-counsel')
+    }
+    if(Test-Path $d){ $targets += $d }
+  }
+}
 if($targets.Count -eq 0){ Log "No Project Counsel installation found."; exit 0 }
 
 Log "Will remove (Project Counsel-owned only):"

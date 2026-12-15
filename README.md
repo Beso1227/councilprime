@@ -85,7 +85,12 @@ branches for trivial edits and non-engineering questions.
   `disable-model-invocation`.
 - Other agents: thin adapters in [adapters/](adapters/) use each host's
   documented mechanism; where implicit activation is unsupported, activation is
-  honestly labeled recommendation-based or manual.
+  honestly labeled recommendation-based or manual. Broad coverage includes
+  Aider, Continue, Cody, Tabnine, Amazon Q, Junie, Kiro, Trae, Qwen Code,
+  Augment, OpenHands, Devin, Goose, Zed, Void, Kilo Code, Crush, Amp, Droid,
+  Replit, Antigravity, CodeBuddy, iFlow and CodeBuff, plus a
+  [generic adapter](adapters/generic.md) for any future agent. See
+  [agent support policy](docs/agent-support.md).
 
 Hosts differ. See [docs/compatibility-matrix.md](docs/compatibility-matrix.md)
 for verified vs unverified status. Never claim automatic activation without a
@@ -98,7 +103,7 @@ SKILL.md                 # entry point + self-sufficient core workflow
 package.json             # npm package definition (delivery vehicle)
 bin/project-counsel.js   # npx CLI wrapper (delegates to install/ scripts)
 references/              # 17 modular methodology files
-adapters/                # 9 host adapters
+adapters/                # 34 host adapters + generic fallback
 integrations/            # Cloudflare Security Audit + Plannotator adapters
 assets/                  # audit selector + templates
 config/                  # Codex config + invocation test prompts

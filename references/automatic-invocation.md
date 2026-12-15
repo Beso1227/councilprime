@@ -50,3 +50,9 @@ unspecified. Never turn every development task into an audit.
 the host-specific check described in `tests/README.md` and record real results
 in `docs/compatibility-matrix.md`. Only mark a host "verified automatic" after
 an actual discovery test on that host/version. See `adapters/` per-host notes.
+
+Coverage policy: `docs/agent-support.md` lists all supported agents and the
+three honest activation levels (automatic / recommendation-based / manual).
+`adapters/generic.md` covers any agent not in the list; it never claims an
+unverified path or activation. Broad adapter coverage is not the same as
+verified support — every entry stays unverified until tested.

@@ -32,9 +32,15 @@ Usage: install.ps1 [options]
   -Uninstall           Delegate to uninstall.ps1
   -Help                Show this help
 
-Supported agents:
+Supported agents (documented destinations):
   opencode codex claude-code cursor windsurf gemini-cli
   github-copilot cline roo-code
+
+Also supported: aider continue sourcegraph-cody tabnine amazon-q
+jetbrains-junie kiro trae qwen-code augment-code openhands devin goose zed
+void kilo-code crush amp droid replit antigravity codebuddy iflow-cli codebuff
+Any other simple id uses a clearly labeled generic fallback path shown for
+review. See docs/agent-support.md.
 
 Destinations follow documented conventions and are shown for review before
 writing. Companions print official instructions; nothing is downloaded silently.
@@ -60,13 +66,43 @@ $agents = @(
   @{ id='roo-code';       name='Roo Code';       global=Join-Path $env:USERPROFILE '.roo\rules' }
 )
 
+# Broad coverage. id|detection-command (best effort). Unlisted ids with a
+# simple name use a clearly labeled generic fallback path shown for review.
+$extraAgents = @(
+  @{ id='aider'; cmd='aider' }, @{ id='continue'; cmd='continue' },
+  @{ id='sourcegraph-cody'; cmd='cody' }, @{ id='tabnine'; cmd='tabnine' },
+  @{ id='amazon-q'; cmd='q' }, @{ id='jetbrains-junie'; cmd='junie' },
+  @{ id='kiro'; cmd='kiro' }, @{ id='trae'; cmd='trae' },
+  @{ id='qwen-code'; cmd='qwen' }, @{ id='augment-code'; cmd='auggie' },
+  @{ id='openhands'; cmd='openhands' }, @{ id='devin'; cmd='devin' },
+  @{ id='goose'; cmd='goose' }, @{ id='zed'; cmd='zed' },
+  @{ id='void'; cmd='void' }, @{ id='kilo-code'; cmd='kilo' },
+  @{ id='crush'; cmd='crush' }, @{ id='amp'; cmd='amp' },
+  @{ id='droid'; cmd='droid' }, @{ id='replit'; cmd='replit' },
+  @{ id='antigravity'; cmd='antigravity' }, @{ id='codebuddy'; cmd='codebuddy' },
+  @{ id='iflow-cli'; cmd='iflow' }, @{ id='codebuff'; cmd='codebuff' }
+)
+function IsCatalogAgent($id){
+  foreach($a in $agents){ if($a.id -eq $id){ return $true } }
+  return $false
+}
+function IsValidAgent($id){
+  if(IsCatalogAgent $id){ return $true }
+  foreach($a in $extraAgents){ if($a.id -eq $id){ return $true } }
+  return ($id -match '^[a-z0-9][a-z0-9-]*$')
+}
+function ExtraCmdFor($id){
+  foreach($a in $extraAgents){ if($a.id -eq $id){ return $a.cmd } }
+  return $null
+}
+
 function DisplayFor($id){
   foreach($a in $agents){ if($a.id -eq $id){ return $a.name } }
   return $id
 }
 function GlobalFor($id){
   foreach($a in $agents){ if($a.id -eq $id){ return $a.global } }
-  return (Join-Path $env:USERPROFILE ('skills\' + $id))
+  return (Join-Path $env:USERPROFILE ('.config\' + $id + '\skills'))
 }
 function DestFor($id, $scope, $project){
   if($scope -eq 'global'){ return Join-Path (GlobalFor $id) 'project-counsel' }
@@ -79,7 +115,7 @@ function DestFor($id, $scope, $project){
   if($id -eq 'github-copilot') { return Join-Path $project '.github\skills\project-counsel' }
   if($id -eq 'cline')          { return Join-Path $project '.cline\rules\project-counsel' }
   if($id -eq 'roo-code')       { return Join-Path $project '.roo\rules\project-counsel' }
-  return Join-Path $project 'project-counsel'
+  return Join-Path $project ('.agents\' + $id + '\project-counsel')
 }
 function DetectAgents{
   $found = @()
@@ -94,6 +130,9 @@ function DetectAgents{
     if($cmd -and (Get-Command $cmd -ErrorAction SilentlyContinue)){ $found += $a.id }
     elseif(-not $cmd -and (Test-Path $a.global)){ $found += $a.id }
   }
+  foreach($a in $extraAgents){
+    if(Get-Command $a.cmd -ErrorAction SilentlyContinue){ $found += $a.id }
+  }
   return $found
 }
 
@@ -105,9 +144,7 @@ $targets = @()
 if($All){
   $targets = @(DetectAgents)
 } elseif($Agent){
-  $known = $false
-  foreach($a in $agents){ if($a.id -eq $Agent){ $known = $true } }
-  if(-not $known){ Fail "Unsupported agent: $Agent" }
+  if(-not (IsValidAgent $Agent)){ Fail "Unsupported agent: $Agent" }
   $targets = @($Agent)
 } elseif($Yes){
   $targets = @(DetectAgents)
@@ -140,10 +177,9 @@ Hr; Log "STEP 5 - INSTALLATION REVIEW"
 Log "Source:      $Src"; Log "Scope:       $scope"; Log "Companions:  $Companions"
 Log "Auto-invoke: strongest documented mechanism (see adapters/)"; Log "Targets:"
 foreach($id in $targets){
-  $known = $false
-  foreach($a in $agents){ if($a.id -eq $id){ $known = $true } }
-  if(-not $known){ Warn "Skipping unsupported agent: $id"; continue }
+  if(-not (IsValidAgent $id)){ Warn "Skipping unsupported agent: $id"; continue }
   Log "  - $(DisplayFor $id) -> $(DestFor $id $scope $Project)"
+  if(-not (IsCatalogAgent $id)){ Log "      (generic fallback - verify against this agent's docs)" }
 }
 Hr
 if(-not $Yes){
@@ -152,11 +188,10 @@ if(-not $Yes){
 }
 
 foreach($id in $targets){
-  $known = $false
-  foreach($a in $agents){ if($a.id -eq $id){ $known = $true } }
-  if(-not $known){ continue }
+  if(-not (IsValidAgent $id)){ continue }
   $dest = DestFor $id $scope $Project
   Log "Installing Project Counsel for $(DisplayFor $id) -> $dest"
+  if(-not (IsCatalogAgent $id)){ Warn "Generic fallback path - verify against the agent's docs." }
   if($Update -and (Test-Path $dest)){
     $bak = "$dest.pc-bak." + (Get-Date -Format yyyyMMddHHmmss)
     Move-Item $dest $bak; Log "  Backup: $bak"

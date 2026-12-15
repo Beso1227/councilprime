@@ -24,9 +24,14 @@ Project Counsel/
 │   ├── persistent-memory.md
 │   ├── traceability.md           # PC-F/P/T/U/V/R IDs
 │   └── post-implementation-verification.md
-├── adapters/                     # Thin host mappings; no methodology divergence
-│   └── opencode, codex, claude-code, cursor, windsurf, gemini-cli,
-│       github-copilot, cline, roo-code
+├── adapters/                     # 34 thin host mappings + generic fallback
+│   ├── opencode, codex, claude-code, cursor, windsurf, gemini-cli,
+│   │   github-copilot, cline, roo-code
+│   ├── aider, continue, sourcegraph-cody, tabnine, amazon-q, jetbrains-junie,
+│   │   kiro, trae, qwen-code, augment-code, openhands, devin, goose, zed,
+│   │   void, kilo-code, crush, amp, droid, replit, antigravity, codebuddy,
+│   │   iflow-cli, codebuff
+│   └── generic.md (any future agent) + docs/agent-support.md (policy)
 ├── integrations/                 # Independent companions (adapters around them)
 │   ├── cloudflare-security-audit.md
 │   └── plannotator.md
