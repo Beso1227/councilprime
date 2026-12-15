@@ -126,27 +126,15 @@ Copy this prompt into your coding agent (OpenCode, Codex, Claude Code, Cursor,
 Cline, Roo Code, Aider, Kiro, or any other):
 
 ```text
-Install Project Counsel for me in this project.
+Install Project Counsel in this project.
 
-1. Identify which coding agent you are running as and use its native skill or
-   instruction location. Project Counsel has adapters for 34 agents plus a
-   generic fallback (see its docs/agent-support.md); pick the matching id.
-2. npx is the only supported install method. Check with
-   `npm view project-counsel version`. If it resolves, run:
-     npx project-counsel --local --agent <id> --companions none --yes --project "<project path>"
-   If it is not published yet, clone https://github.com/Beso1227/project-counsel
-   (private - I must have access) and run the same command as `npx . ...` from
-   that clone's root.
-3. Ask me whether to include the optional companions (Plannotator and/or
-   Cloudflare Security Audit). If I say yes, rerun with
-   --companions plannotator|cloudflare|both. Never download or execute
-   companion code silently.
-4. Default to --local. Use --global only if I approve.
-5. Verify: confirm SKILL.md exists at the reported path, then check whether your
-   host can actually discover the skill. Do not claim automatic invocation
-   works unless you tested it.
-6. Report the agent id, exact install path, companion choices, and any
-   limitation honestly. Do not modify any other configuration.
+Detect your agent id, then run:
+npx project-counsel --local --agent <id> --companions none --yes --project "<project path>"
+
+If not published yet, clone https://github.com/Beso1227/project-counsel and run
+the same command as `npx . ...` from the clone. Ask me before enabling companions
+or installing globally. Verify the skill exists and test discovery before
+claiming it works; report the path honestly.
 ```
 
 ```bash
