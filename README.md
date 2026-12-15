@@ -126,15 +126,18 @@ Copy this prompt into your coding agent (OpenCode, Codex, Claude Code, Cursor,
 Cline, Roo Code, Aider, Kiro, or any other):
 
 ```text
-Install Project Counsel in this project.
+Install Project Counsel. Act as the installer: ask me these choices and use my
+answers:
+1) Scope: project-local or global?
+2) Companions: none / Plannotator / Cloudflare Security Audit / both?
+3) Confirm before writing anything.
 
-Detect your agent id, then run:
-npx project-counsel --local --agent <id> --companions none --yes --project "<project path>"
+Detect your own agent id, show me the exact install path, then run:
+npx project-counsel --local|--global --agent <id> --companions <choice> --yes --project "<project path>"
 
 If not published yet, clone https://github.com/Beso1227/project-counsel and run
-the same command as `npx . ...` from the clone. Ask me before enabling companions
-or installing globally. Verify the skill exists and test discovery before
-claiming it works; report the path honestly.
+the same as `npx . ...` from the clone. After install, verify SKILL.md exists and
+test discovery; report the result honestly.
 ```
 
 ```bash
