@@ -26,7 +26,7 @@ Usage: install.ps1 [options]
   -Agent NAME          Target one agent (see supported list below)
   -All                 Target all detected supported agents
   -Project PATH        Project directory for local installs (default: cwd)
-  -Companions LIST     plannotator | cloudflare | both | none
+  -Companions LIST     plannotator | cloudflare | both | none | existing
   -Yes                 Non-interactive: accept detected defaults
   -Update              Back up then reinstall (safe update)
   -Uninstall           Delegate to uninstall.ps1
@@ -96,6 +96,43 @@ function ExtraCmdFor($id){
   return $null
 }
 
+# Companion detection: global and project-local locations.
+function Detect-Cloudflare {
+  $h = $env:USERPROFILE
+  $dirs = @(
+    "$h\.agents\skills\security-audit",
+    "$h\.config\opencode\skills\security-audit",
+    "$h\.claude\skills\security-audit",
+    "$h\.codex\skills\security-audit",
+    "$h\.gemini\skills\security-audit",
+    "$h\.opencode\skills\security-audit",
+    (Join-Path $Project '.agents\skills\security-audit'),
+    (Join-Path $Project '.claude\skills\security-audit'),
+    (Join-Path $Project '.codex\skills\security-audit'),
+    (Join-Path $Project '.opencode\skills\security-audit')
+  )
+  foreach($d in $dirs){ if(Test-Path (Join-Path $d 'SKILL.md')){ return $d } }
+  return $null
+}
+function Detect-Plannotator {
+  $c = Get-Command plannotator -ErrorAction SilentlyContinue
+  if($c){ return $c.Source }
+  $h = $env:USERPROFILE
+  $dirs = @("$h\.plannotator", (Join-Path $Project '.plannotator'), "$h\.config\plannotator", (Join-Path $Project '.config\plannotator'))
+  foreach($d in $dirs){ if(Test-Path $d){ return $d } }
+  return $null
+}
+function Pl-Guidance {
+  Log "Plannotator: https://plannotator.ai/  docs: https://docs.plannotator.ai/"
+  Log "Install using its official documented integration; not downloaded automatically."
+}
+function Cf-Guidance {
+  Log "Cloudflare Security Audit: https://github.com/cloudflare/security-audit-skill"
+  Log "Official skill dir: .../tree/main/skills/security-audit (id: security-audit)"
+  Log "Verify source, preserve MIT license and notices, record upstream commit."
+  Log "Do not replace an existing user-owned security-audit without permission."
+}
+
 function DisplayFor($id){
   foreach($a in $agents){ if($a.id -eq $id){ return $a.name } }
   return $id
@@ -162,11 +199,13 @@ if($All){
   $c = Read-Host " [1] Project-Local  [2] Global"
   if($c -eq '2'){ $scope = 'global' } else { $scope = 'local' }
   Write-Host "STEP 3 - COMPANIONS"
-  Write-Host " [1] Plannotator  [2] Cloudflare Security Audit  [3] Both  [4] Skip"
+  Write-Host " [1] Plannotator  [2] Cloudflare Security Audit  [3] Both"
+  Write-Host " [4] Skip  [5] Already installed (detect and reuse, global or local)"
   $c = Read-Host "Choice"
   if($c -eq '1'){ $Companions = 'plannotator' }
   elseif($c -eq '2'){ $Companions = 'cloudflare' }
   elseif($c -eq '3'){ $Companions = 'both' }
+  elseif($c -eq '5'){ $Companions = 'existing' }
   else { $Companions = 'none' }
 }
 if(-not $scope){ $scope = 'local' }
@@ -218,18 +257,18 @@ foreach($id in $targets){
   Log "  Done."
 }
 
-if($Companions -ne 'none'){
+if($Companions -eq 'existing'){
+  Hr; Log "COMPANIONS - detecting existing installations (global and local)"
+  $cf = Detect-Cloudflare; $pl = Detect-Plannotator
+  if($cf){ Log "Cloudflare Security Audit: found at $cf - reusing" }
+  else { Log "Cloudflare Security Audit: not detected"; Cf-Guidance }
+  if($pl){ Log "Plannotator: found at $pl - reusing" }
+  else { Log "Plannotator: not detected"; Pl-Guidance }
+  Hr
+} elseif($Companions -ne 'none'){
   Hr; Log "COMPANIONS - official installation guidance"
-  if($Companions -eq 'plannotator' -or $Companions -eq 'both'){
-    Log "Plannotator: https://plannotator.ai/  docs: https://docs.plannotator.ai/"
-    Log "Install using its official documented integration; not downloaded automatically."
-  }
-  if($Companions -eq 'cloudflare' -or $Companions -eq 'both'){
-    Log "Cloudflare Security Audit: https://github.com/cloudflare/security-audit-skill"
-    Log "Official skill dir: .../tree/main/skills/security-audit (id: security-audit)"
-    Log "Verify source, preserve MIT license and notices, record upstream commit."
-    Log "Do not replace an existing user-owned security-audit without permission."
-  }
+  if($Companions -eq 'plannotator' -or $Companions -eq 'both'){ Pl-Guidance }
+  if($Companions -eq 'cloudflare' -or $Companions -eq 'both'){ Cf-Guidance }
   Hr
 }
 Log "Installation complete. Verify discovery with tests/prompts.json and record"

@@ -47,7 +47,8 @@ PowerShell equivalents use `-Local`, `-Global`, `-Agent`, `-All`, `-Project`,
 
 ## Options
 `--local` / `--global` (scope), `--agent NAME`, `--all`, `--project PATH`,
-`--companions plannotator|cloudflare|both|none`, `--yes`, `--update`,
+`--companions plannotator|cloudflare|both|none|existing` (detect and reuse
+global/local installs), `--yes`, `--update`,
 `--uninstall`, `--help`.
 
 Documented-destination agent ids: `opencode`, `codex`, `claude-code`, `cursor`,

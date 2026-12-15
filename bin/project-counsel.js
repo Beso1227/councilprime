@@ -25,7 +25,7 @@ Options (all optional; missing values are asked interactively):
                        gemini-cli | github-copilot | cline | roo-code
   --all                Install into all detected supported agents
   --project PATH       Project directory for local installs (default: cwd)
-  --companions LIST    plannotator | cloudflare | both | none
+  --companions LIST    plannotator | cloudflare | both | none | existing
   --yes                Non-interactive: accept detected defaults
   --update             Back up, then reinstall (safe update)
   --uninstall          Remove Project Counsel-owned installation files

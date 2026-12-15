@@ -129,7 +129,7 @@ Cline, Roo Code, Aider, Kiro, or any other):
 Install Project Counsel. Act as the installer: ask me these choices and use my
 answers:
 1) Scope: project-local or global?
-2) Companions: none / Plannotator / Cloudflare Security Audit / both?
+2) Companions: none / Plannotator / Cloudflare Security Audit / both / already installed (detect and reuse)?
 3) Confirm before writing anything.
 
 Detect your own agent id, show me the exact install path, then run:
@@ -160,7 +160,7 @@ Options (all optional; missing values are asked interactively):
 | `--agent NAME` | Any of 34 agents (e.g. `opencode`, `codex`, `claude-code`, `cursor`, `kiro`, `aider`) or any custom id via the generic fallback |
 | `--all` | Install into all detected supported agents |
 | `--project PATH` | Project directory for local installs (default: cwd) |
-| `--companions LIST` | `plannotator`, `cloudflare`, `both`, `none` |
+| `--companions LIST` | `plannotator`, `cloudflare`, `both`, `none`, `existing` (detect global/local installs and reuse them) |
 | `--yes` | Non-interactive: accept detected defaults |
 | `--update` | Back up, then reinstall (safe update) |
 | `--uninstall` | Remove Project Counsel-owned installation files |

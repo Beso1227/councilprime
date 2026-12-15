@@ -121,6 +121,12 @@ for flag in ["--local", "--global", "--agent", "--all", "--project", "--companio
 for flag in ["-Local", "-Global", "-Agent", "-All", "-Project", "-Companions", "-Help", "-Update", "-Uninstall"]:
     ok(f"install.ps1 supports {flag}", flag in inst_ps)
 ok("install.sh has review step", "REVIEW" in inst_sh)
+ok("install.sh detects existing companions",
+   "detect_cloudflare" in inst_sh and "detect_plannotator" in inst_sh and "existing" in inst_sh)
+ok("install.ps1 detects existing companions",
+   "Detect-Cloudflare" in inst_ps and "Detect-Plannotator" in inst_ps and "existing" in inst_ps)
+ok("CLI documents existing companion option", "existing" in binjs)
+ok("README documents existing companion option", "existing" in read("README.md"))
 ok("uninstallers refuse unknown dirs", "Refusing to remove unrecognized" in read("install/uninstall.sh") or "Refusing" in read("install/uninstall.ps1"))
 
 # 9. No divergent methodology: adapters point to canonical SKILL.md

@@ -44,7 +44,7 @@ Usage: install.sh [options]
   --agent NAME         Target one agent (see supported list below)
   --all                Target all detected supported agents
   --project PATH       Project directory for local installs (default: cwd)
-  --companions LIST    plannotator | cloudflare | both | none
+  --companions LIST    plannotator | cloudflare | both | none | existing
   --yes                Non-interactive: accept detected defaults
   --update             Back up then reinstall (safe update)
   --uninstall          Remove Project Counsel-owned files (see uninstall.sh)
@@ -186,6 +186,45 @@ valid_agent() {
   return 1
 }
 
+# ---- companion detection (global and project-local) ------------------------
+CF_DIRS=(
+  "$HOME/.agents/skills/security-audit"
+  "$HOME/.config/opencode/skills/security-audit"
+  "$HOME/.claude/skills/security-audit"
+  "$HOME/.codex/skills/security-audit"
+  "$HOME/.gemini/skills/security-audit"
+  "$HOME/.opencode/skills/security-audit"
+  "$PROJECT/.agents/skills/security-audit"
+  "$PROJECT/.claude/skills/security-audit"
+  "$PROJECT/.codex/skills/security-audit"
+  "$PROJECT/.opencode/skills/security-audit"
+)
+detect_cloudflare() {
+  local d
+  for d in "${CF_DIRS[@]}"; do [ -f "$d/SKILL.md" ] && { printf '%s' "$d"; return 0; }; done
+  return 1
+}
+detect_plannotator() {
+  local exe d
+  exe="$(command -v plannotator 2>/dev/null || true)"
+  [ -n "$exe" ] && { printf '%s' "$exe"; return 0; }
+  for d in "$HOME/.plannotator" "$PROJECT/.plannotator" "$HOME/.config/plannotator" "$PROJECT/.config/plannotator"; do
+    [ -e "$d" ] && { printf '%s' "$d"; return 0; }
+  done
+  return 1
+}
+pl_guidance() {
+  log "Plannotator: https://plannotator.ai/  docs: https://docs.plannotator.ai/"
+  log "Install using its official documented integration for your agent."
+  log "Project Counsel does not download or execute it automatically."
+}
+cf_guidance() {
+  log "Cloudflare Security Audit: https://github.com/cloudflare/security-audit-skill"
+  log "Official skill dir: .../tree/main/skills/security-audit (skill id: security-audit)"
+  log "Verify source, preserve MIT license/notices, record upstream commit."
+  log "Do not replace an existing user-owned security-audit without permission."
+}
+
 # ---- selections ------------------------------------------------------------
 if [ "$ALL" -eq 1 ]; then
   TARGETS="$(detect_agents)"
@@ -210,11 +249,12 @@ else
   read -r -p "[1] Project-Local  [2] Global: " c
   [ "$c" = "2" ] && SCOPE="global" || SCOPE="local"
   echo "STEP 3 — COMPANIONS"
-  echo " [1] Plannotator  [2] Cloudflare Security Audit  [3] Both  [4] Skip"
+  echo " [1] Plannotator  [2] Cloudflare Security Audit  [3] Both"
+  echo " [4] Skip  [5] Already installed (detect and reuse, global or local)"
   read -r -p "Choice: " c
   case "$c" in
     1) COMPANIONS="plannotator" ;; 2) COMPANIONS="cloudflare" ;;
-    3) COMPANIONS="both" ;; *) COMPANIONS="none" ;;
+    3) COMPANIONS="both" ;; 5) COMPANIONS="existing" ;; *) COMPANIONS="none" ;;
   esac
 fi
 
@@ -273,22 +313,20 @@ install_one() {
 for id in $TARGETS; do valid_agent "$id" && install_one "$id"; done
 
 # ---- companions (official, user-controlled, no silent downloads) ------------
-if [ "$COMPANIONS" != "none" ]; then
+if [ "$COMPANIONS" = "existing" ]; then
+  hr
+  log "COMPANIONS — detecting existing installations (global and local)"
+  cf="$(detect_cloudflare || true)"; pl="$(detect_plannotator || true)"
+  if [ -n "$cf" ]; then log "Cloudflare Security Audit: found at $cf — reusing"
+  else log "Cloudflare Security Audit: not detected"; cf_guidance; fi
+  if [ -n "$pl" ]; then log "Plannotator: found at $pl — reusing"
+  else log "Plannotator: not detected"; pl_guidance; fi
+  hr
+elif [ "$COMPANIONS" != "none" ]; then
   hr
   log "COMPANIONS — official installation guidance"
-  case "$COMPANIONS" in
-    plannotator|both)
-      log "Plannotator: https://plannotator.ai/  docs: https://docs.plannotator.ai/"
-      log "Install using its official documented integration for your agent."
-      log "Project Counsel does not download or execute it automatically." ;;
-  esac
-  case "$COMPANIONS" in
-    cloudflare|both)
-      log "Cloudflare Security Audit: https://github.com/cloudflare/security-audit-skill"
-      log "Official skill dir: .../tree/main/skills/security-audit (skill id: security-audit)"
-      log "Verify source, preserve MIT license/notices, record upstream commit."
-      log "Do not replace an existing user-owned security-audit without permission." ;;
-  esac
+  case "$COMPANIONS" in plannotator|both) pl_guidance ;; esac
+  case "$COMPANIONS" in cloudflare|both) cf_guidance ;; esac
   hr
 fi
 
