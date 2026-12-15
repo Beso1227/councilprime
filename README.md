@@ -120,6 +120,35 @@ Full layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 published package, network access to the npm registry. Nothing is installed
 permanently.
 
+### Easiest option — let your agent install it
+
+Copy this prompt into your coding agent (OpenCode, Codex, Claude Code, Cursor,
+Cline, Roo Code, Aider, Kiro, or any other):
+
+```text
+Install Project Counsel for me in this project.
+
+1. Identify which coding agent you are running as and use its native skill or
+   instruction location. Project Counsel has adapters for 34 agents plus a
+   generic fallback (see its docs/agent-support.md); pick the matching id.
+2. npx is the only supported install method. Check with
+   `npm view project-counsel version`. If it resolves, run:
+     npx project-counsel --local --agent <id> --companions none --yes --project "<project path>"
+   If it is not published yet, clone https://github.com/Beso1227/project-counsel
+   (private - I must have access) and run the same command as `npx . ...` from
+   that clone's root.
+3. Ask me whether to include the optional companions (Plannotator and/or
+   Cloudflare Security Audit). If I say yes, rerun with
+   --companions plannotator|cloudflare|both. Never download or execute
+   companion code silently.
+4. Default to --local. Use --global only if I approve.
+5. Verify: confirm SKILL.md exists at the reported path, then check whether your
+   host can actually discover the skill. Do not claim automatic invocation
+   works unless you tested it.
+6. Report the agent id, exact install path, companion choices, and any
+   limitation honestly. Do not modify any other configuration.
+```
+
 ```bash
 # From a clone, before publication:
 npx .                                              # interactive
@@ -137,7 +166,7 @@ Options (all optional; missing values are asked interactively):
 |---|---|
 | `--local` | Install into the current project only |
 | `--global` | Install into the global user location |
-| `--agent NAME` | `opencode`, `codex`, `claude-code`, `cursor`, `windsurf`, `gemini-cli`, `github-copilot`, `cline`, `roo-code` |
+| `--agent NAME` | Any of 34 agents (e.g. `opencode`, `codex`, `claude-code`, `cursor`, `kiro`, `aider`) or any custom id via the generic fallback |
 | `--all` | Install into all detected supported agents |
 | `--project PATH` | Project directory for local installs (default: cwd) |
 | `--companions LIST` | `plannotator`, `cloudflare`, `both`, `none` |
