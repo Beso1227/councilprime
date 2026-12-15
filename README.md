@@ -10,6 +10,14 @@ engineering maturity honestly, detects outdated technology, plans improvements,
 waits for explicit authorization, implements approved work, and proves the
 result with a re-audit.
 
+> **Status — v1.0.0**
+> Source: [github.com/Beso1227/project-counsel](https://github.com/Beso1227/project-counsel)
+> (private during development). Install method: `npx`. The npm package is built
+> and ready but **not yet published** — until publication, use `npx .` from a
+> clone. Verification: **155 static checks pass**; host-level automatic
+> activation has not been tested and is recorded as unverified in the
+> [compatibility matrix](docs/compatibility-matrix.md).
+
 ## Highlights
 
 - **Universal project compatibility** — web, SaaS, desktop (Win32/.NET/WPF/
@@ -36,9 +44,9 @@ result with a re-audit.
   (architect, security, senior engineer, QA/reliability, performance, infra,
   UI/UX, product, SEO, maintenance, independent critic). Real subagents when
   the host supports them; sequential reviews otherwise — never faked.
-- **Evidence and honest scoring** — six pillars scored 0–10 with citations;
-  separate product/UI/discoverability/update/security/platform/operational
-  verdicts. No finding without evidence.
+- **Evidence and honest scoring** — six engineering pillars scored 0–10 with
+  citations; separate product/UI/discoverability/update/security/platform/
+  operational verdicts. No finding without evidence.
 - **Companions** — official Cloudflare Security Audit for deep security work,
   and Plannotator for visual plan/code-diff review. Both independent and
   optional.
@@ -87,63 +95,62 @@ test.
 
 ```
 SKILL.md                 # entry point + self-sufficient core workflow
+package.json             # npm package definition (delivery vehicle)
+bin/project-counsel.js   # npx CLI wrapper (delegates to install/ scripts)
 references/              # 17 modular methodology files
 adapters/                # 9 host adapters
 integrations/            # Cloudflare Security Audit + Plannotator adapters
-assets/                  # selector + templates
+assets/                  # audit selector + templates
 config/                  # Codex config + invocation test prompts
 install/                 # Linux/macOS shell + Windows PowerShell installers
 tests/                   # static verifier + invocation prompts
 docs/                    # compatibility matrix, installation, architecture
 ```
+
 Full layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Installation
 
-### via npx (the supported install method)
+`npx` is the single supported install method. It needs Node.js 18+ and, for the
+published package, network access to the npm registry. Nothing is installed
+permanently.
 
 ```bash
-npx project-counsel                          # interactive
+# From a clone, before publication:
+npx .                                              # interactive
+npx . --local --agent opencode --companions none --yes
+
+# After publication:
+npx project-counsel                                # interactive
 npx project-counsel --local --agent opencode --companions none --yes
-npx project-counsel@latest --update --yes    # force the latest published version
+npx project-counsel@latest --update --yes          # force the newest version
 ```
 
-One command, nothing installed permanently. The npm package is only the
-delivery vehicle; its CLI is a thin cross-platform wrapper, and the shell and
-PowerShell installers remain the single source of truth for behavior.
+Options (all optional; missing values are asked interactively):
 
-### Direct scripts
+| Option | Meaning |
+|---|---|
+| `--local` | Install into the current project only |
+| `--global` | Install into the global user location |
+| `--agent NAME` | `opencode`, `codex`, `claude-code`, `cursor`, `windsurf`, `gemini-cli`, `github-copilot`, `cline`, `roo-code` |
+| `--all` | Install into all detected supported agents |
+| `--project PATH` | Project directory for local installs (default: cwd) |
+| `--companions LIST` | `plannotator`, `cloudflare`, `both`, `none` |
+| `--yes` | Non-interactive: accept detected defaults |
+| `--update` | Back up, then reinstall (safe update) |
+| `--uninstall` | Remove Project Counsel-owned installation files |
+| `--help`, `--version` | Show help or installed version |
 
-Interactive (see [docs/INSTALLATION.md](docs/INSTALLATION.md)):
+Installers preview exact paths, back up on update, require confirmation, and
+never overwrite unrelated config. Companion choices are optional and use each
+companion's official documented integration — nothing is downloaded or executed
+silently. Uninstall example:
 
 ```bash
-# Linux / macOS
-bash install/install.sh
-```
-```powershell
-# Windows
-powershell -ExecutionPolicy Bypass -File install\install.ps1
+npx project-counsel --uninstall --local --agent opencode --yes
 ```
 
-Non-interactive examples:
-
-```bash
-bash install/install.sh --local --agent opencode --companions none --yes
-bash install/install.sh --global --all --companions both --yes
-```
-
-Options: `--local`, `--global`, `--agent`, `--all`, `--project`, `--companions`,
-`--help`, `--update`, `--uninstall`. Installers preview exact paths, back up on
-update, require confirmation, and never overwrite unrelated config. Companion
-choices are optional and use official documented integrations — nothing is
-downloaded or executed silently.
-
-Uninstall:
-```bash
-bash install/uninstall.sh --local --agent opencode
-```
-Only Project Counsel-owned directories (those containing the shipped
-`SKILL.md`) are removed; shared parents and companions are left intact.
+Details: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## Companion integrations
 
@@ -165,8 +172,10 @@ otherwise; never blocks the workflow and never silently installed. See
 ## Verification
 
 ```bash
-python tests/verify.py
+python tests/verify.py          # 155 checks; exit 0 on success
+npm pack --dry-run              # inspect the published file list
 ```
+
 Then run host-specific invocation tests from [tests/README.md](tests/README.md)
 and record real results in the compatibility matrix. Static checks passing does
 not mean host discovery was tested — see the honesty note there.
