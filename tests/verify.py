@@ -302,8 +302,22 @@ ok("README links all custom badges",
 ok("README has expanded badge set", readme_all.count("<img src=") >= 14)
 dynamic_badges = ["ci.svg", "codeql.svg", "release.svg", "stars.svg",
                   "forks.svg", "issues.svg", "commit.svg", "contributors.svg"]
-ok("README uses custom dynamic badges from badges branch",
+for b in dynamic_badges:
+    p = ROOT / ".github" / "badges" / b
+    ok(f"dynamic badge asset exists on main: {b}", p.is_file())
+    if p.is_file():
+        try:
+            ET.parse(p)
+            ok(f"dynamic badge SVG is valid XML: {b}", True)
+        except ET.ParseError as e:
+            ok(f"dynamic badge SVG is valid XML: {b}", False, str(e))
+        btxt = p.read_text(encoding="utf-8", errors="replace")
+        ok(f"dynamic badge uses label icon instead of dot: {b}",
+           'class="icon"' in btxt and '<circle cx="23" cy="22" r="4"' not in btxt)
+ok("README uses custom dynamic badges from main",
    all(f"badges/{b}" in readme_all for b in dynamic_badges))
+ok("README has no badge URLs on another branch",
+   "project-counsel/badges/" not in readme_all)
 ok("README has no third-party shields.io images", "img.shields.io" not in readme_all)
 render_script = ROOT / ".github" / "scripts" / "render_badges.py"
 ok("dynamic badge renderer exists", render_script.is_file())
@@ -313,7 +327,7 @@ if badges_wf.is_file():
     wf_text = badges_wf.read_text(encoding="utf-8", errors="replace")
     ok("badges workflow reacts to CI and CodeQL",
        'workflows: ["CI", "CodeQL"]' in wf_text)
-    ok("badges workflow publishes badges branch", "refs/heads/badges" in wf_text)
+    ok("badges workflow publishes to main", "HEAD:main" in wf_text and "refs/heads/badges" not in wf_text)
 if render_script.is_file():
     import subprocess
     proc = subprocess.run([sys.executable, str(render_script), "--self-test"],

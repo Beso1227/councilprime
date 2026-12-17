@@ -3,8 +3,8 @@
 
 Matches the static badge design in .github/badges/ (dark gradient background,
 gradient border, neon label icon, uppercase monospace label, gradient value).
-The GitHub Actions "Badges" workflow runs this script and publishes the SVGs
-to the orphan `badges` branch, which the README references.
+The GitHub Actions "Badges" workflow runs this script and commits the SVGs to
+`.github/badges/` on `main`, which the README references.
 
 Usage:
   python .github/scripts/render_badges.py --out dist-badges

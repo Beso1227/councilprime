@@ -29,6 +29,9 @@ All notable changes to Project Counsel are documented here.
 - Replaced the tall README workflow diagram with a compact left-to-right flow
   that fits in far less vertical space while keeping the three gated stages,
   scope selector, and re-audit visible.
+- Consolidated all badge SVGs into `.github/badges/` on `main` and removed the
+  separate orphan `badges` branch; the Badges workflow now commits refreshed
+  SVGs directly to `main`.
 
 ## 3.0.0
 

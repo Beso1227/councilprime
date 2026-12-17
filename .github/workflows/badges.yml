@@ -22,6 +22,9 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
 
       - uses: actions/setup-python@v7
         with:
@@ -35,36 +38,27 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python .github/scripts/render_badges.py --repo "${{ github.repository }}" --out dist-badges
 
-      - name: Publish to badges branch
+      - name: Commit updated badges to main
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config --global user.name "Basem Hany"
-          git config --global user.email "134738533+Beso1227@users.noreply.github.com"
-          work="$(mktemp -d)"
-          cd "$work"
-          git init -q
-          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config user.name "Basem Hany"
+          git config user.email "134738533+Beso1227@users.noreply.github.com"
+          mkdir -p .github/badges
+          cp dist-badges/*.svg .github/badges/
+          git add .github/badges
+          if git diff --cached --quiet; then
+            echo "Badges are already up to date."
+            exit 0
+          fi
+          git commit -q -m "Update badges"
           for attempt in 1 2 3 4 5; do
-            if git fetch -q --depth 1 origin badges 2>/dev/null; then
-              git checkout -q -B badges FETCH_HEAD
-            else
-              git checkout -q --orphan badges 2>/dev/null || git checkout -q -B badges
-            fi
-            cp "${GITHUB_WORKSPACE}/dist-badges/"*.svg .
-            git add -A
-            if git diff --cached --quiet; then
-              echo "Dynamic badges are already up to date."
-              exit 0
-            fi
-            git commit -q -m "Update dynamic badges"
-            if git push -q origin HEAD:refs/heads/badges; then
+            if git push -q origin HEAD:main; then
               exit 0
             fi
             echo "push race detected; retrying (${attempt}/5)"
             sleep 3
+            git pull -q --rebase origin main
           done
           echo "failed to publish badges after retries" >&2
           exit 1

@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Beso1227/project-counsel/actions/workflows/ci.yml"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/badges/ci.svg" alt="CI status" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/actions/workflows/github-code-scanning/codeql"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/badges/codeql.svg" alt="CodeQL status" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/releases"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/badges/release.svg" alt="Latest release" /></a>
+  <a href="https://github.com/Beso1227/project-counsel/actions/workflows/ci.yml"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/ci.svg" alt="CI status" /></a>
+  <a href="https://github.com/Beso1227/project-counsel/actions/workflows/github-code-scanning/codeql"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/codeql.svg" alt="CodeQL status" /></a>
+  <a href="https://github.com/Beso1227/project-counsel/releases"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/release.svg" alt="Latest release" /></a>
   <a href="LICENSE"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/license.svg" alt="License: MIT" /></a>
 </p>
 
@@ -21,11 +21,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Beso1227/project-counsel/stargazers"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/badges/stars.svg" alt="GitHub stars" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/forks"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/badges/forks.svg" alt="GitHub forks" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/issues"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/badges/issues.svg" alt="Open issues" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/commits/main"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/badges/commit.svg" alt="Last commit" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/graphs/contributors"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/badges/contributors.svg" alt="Contributors" /></a>
+  <a href="https://github.com/Beso1227/project-counsel/stargazers"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/stars.svg" alt="GitHub stars" /></a>
+  <a href="https://github.com/Beso1227/project-counsel/forks"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/forks.svg" alt="GitHub forks" /></a>
+  <a href="https://github.com/Beso1227/project-counsel/issues"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/issues.svg" alt="Open issues" /></a>
+  <a href="https://github.com/Beso1227/project-counsel/commits/main"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/commit.svg" alt="Last commit" /></a>
+  <a href="https://github.com/Beso1227/project-counsel/graphs/contributors"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/contributors.svg" alt="Contributors" /></a>
 </p>
 
 **Universal AI Engineering Review Board, Whole-Product Auditor, Software
