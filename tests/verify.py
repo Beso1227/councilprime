@@ -160,6 +160,11 @@ inst_doc = read("docs/INSTALLATION.md")
 for tok in ["--status", "--check-update", "--rollback", "--offline", ".pc-manifest.json", "Release flow"]:
     ok(f"INSTALLATION.md documents {tok}", tok in inst_doc)
 ok("CHANGELOG documents update system", "--check-update" in read("CHANGELOG.md") and "--rollback" in read("CHANGELOG.md"))
+readme_text = read("README.md")
+ok("README contains full workflow diagram",
+   "```mermaid" in readme_text and "flowchart TD" in readme_text and "Stage 3" in readme_text)
+ok("workflow diagram covers selector and gates",
+   all(t in readme_text for t in ["Selector Step 1", "multiple: true", "Scope Ledger", "Re-audit"]))
 
 # 9. No divergent methodology: adapters point to canonical SKILL.md
 adapters = sorted((ROOT / "adapters").glob("*.md"))

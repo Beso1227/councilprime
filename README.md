@@ -59,6 +59,58 @@ result with a re-audit.
 
 ## How it works
 
+```mermaid
+flowchart TD
+    INSTALL["Install or update skill (explicit)<br/>npx project-counsel --update"] -.-> L
+    U(["User request"]) --> T{"Matches skill description?"}
+    T -- "No: trivial edit or unrelated" --> N["Normal agent work - skill not loaded"]
+    T -- "Yes: audit, complex change, maintenance, review" --> L["Load Project Counsel skill"]
+    L --> GATE{"Scope already specified?"}
+    GATE -- "Yes" --> LEDGER["Write Scope Ledger"]
+    GATE -- "No" --> STEP1{"Selector Step 1: Mode"}
+    STEP1 -- "Full Project Audit" --> CONFIRM["Echo selection and count; user confirms"]
+    STEP1 -- "Select specific audit areas" --> STEP2["Selector Step 2: multi-select 8 categories<br/>OpenCode question with multiple: true, or compact text menu"]
+    STEP2 --> STEP3{"Step 3: Fine-tune?"}
+    STEP3 -- "Audit selected categories" --> CONFIRM
+    STEP3 -- "Fine-tune subareas" --> SUB["Multi-select subareas per chosen category"] --> CONFIRM
+    CONFIRM --> LEDGER
+
+    subgraph STAGE1["Stage 1 - Audit - read-only, default"]
+      A1["Discover project, stack, entry points, tests, CI/CD"] --> A2["Assemble relevant specialist reviewers"]
+      A2 --> A3["Investigate selected dimensions with evidence"]
+      A3 --> A4["Cross-examine, verify evidence, assign PC IDs"]
+      A4 --> A5["Score 6 applicable pillars 0-10 and separate verdicts"]
+      A5 --> A6["12-section report and offer implementation or update plan"]
+    end
+    LEDGER --> A1
+
+    A3 -.-> CF["Cloudflare Security Audit<br/>if security selected and installed"]
+    A6 --> Q1{"User wants a plan?"}
+    Q1 -- "No" --> END1(["Report delivered"])
+    Q1 -- "Yes" --> P1
+
+    subgraph STAGE2["Stage 2 - Plan - after approval, read-only"]
+      P1["Task-level PC-P, PC-T, PC-U plan<br/>scope, risks, tests, rollback"] --> P2["Present via Plannotator or Markdown fallback"]
+    end
+
+    P2 --> Q2{"User explicitly authorizes build?"}
+    Q2 -- "No" --> END2(["Plan delivered"])
+    Q2 -- "Yes" --> B1
+
+    subgraph STAGE3["Stage 3 - Build - approved changes only"]
+      B1["Implement in dependency order and write tests"] --> B2["Verify, self-review, report deviations"]
+    end
+
+    B2 --> RA["Re-audit: before/after comparison and rescore"]
+    RA --> Q3{"User consents to persistence?"}
+    Q3 -- "Yes" --> MEM["Store architecture, findings, scores, plans, verification<br/>no secrets or full sources"]
+    Q3 -- "No" --> DONE(["Done"])
+    MEM --> DONE
+
+    P2 -.-> PL["Plannotator visual review<br/>when available"]
+    UPD["Explicit update system: --status, --check-update, --update, --rollback"] -.-> INSTALL
+```
+
 Three gated stages:
 
 1. **Stage 1 — Audit** (default): read-only. No installs, updates, or refactors.
