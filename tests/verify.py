@@ -215,6 +215,27 @@ for pat in ["node_modules/", "*.tgz", ".env", "__pycache__/", ".DS_Store",
             "*.pc-bak.*", ".opencode/", ".agents/", ".github/skills/"]:
     ok(f".gitignore covers {pat}", pat in gitignore)
 
+# 13. README visuals (banner + custom badges)
+import xml.etree.ElementTree as ET
+badge_files = ["banner.svg", "license.svg", "agents.svg", "node.svg",
+               "platforms.svg", "prs.svg", "stages.svg", "docs.svg"]
+for b in badge_files:
+    p = ROOT / ".github" / "badges" / b
+    ok(f"badge asset exists: {b}", p.is_file())
+    if p.is_file():
+        try:
+            ET.parse(p)
+            ok(f"badge SVG is valid XML: {b}", True)
+        except ET.ParseError as e:
+            ok(f"badge SVG is valid XML: {b}", False, str(e))
+readme_all = read("README.md")
+ok("README uses futuristic banner", "badges/banner.svg" in readme_all)
+ok("README links all custom badges",
+   all(f"badges/{b}" in readme_all for b in badge_files if b != "banner.svg"))
+ok("README has expanded badge set",
+   readme_all.count("<img src=") >= 14 and "style=for-the-badge" in readme_all)
+ok("README badges are dark-themed", "labelColor=0b1020" in readme_all)
+
 # 12. MIT license (free for all)
 lic = read("LICENSE")
 ok("LICENSE is MIT text",
