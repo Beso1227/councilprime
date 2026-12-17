@@ -1,0 +1,66 @@
+name: Badges
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["CI", "CodeQL"]
+    types: [completed]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+  issues: read
+
+concurrency:
+  group: badges
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render dynamic badges
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Self-test badge renderer
+        run: python .github/scripts/render_badges.py --self-test
+
+      - name: Render badges
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python .github/scripts/render_badges.py --repo "${{ github.repository }}" --out dist-badges
+
+      - name: Publish to badges branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global user.name "Basem Hany"
+          git config --global user.email "134738533+Beso1227@users.noreply.github.com"
+          work="$(mktemp -d)"
+          cd "$work"
+          git init -q
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin badges 2>/dev/null; then
+            git checkout -q -B badges FETCH_HEAD
+          else
+            git checkout -q --orphan badges
+          fi
+          cp "${GITHUB_WORKSPACE}/dist-badges/"*.svg .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Dynamic badges are already up to date."
+            exit 0
+          fi
+          git commit -q -m "Update dynamic badges"
+          git push -q origin HEAD:refs/heads/badges

@@ -232,9 +232,30 @@ readme_all = read("README.md")
 ok("README uses futuristic banner", "badges/banner.svg" in readme_all)
 ok("README links all custom badges",
    all(f"badges/{b}" in readme_all for b in badge_files if b != "banner.svg"))
-ok("README has expanded badge set",
-   readme_all.count("<img src=") >= 14 and "style=for-the-badge" in readme_all)
-ok("README badges are dark-themed", "labelColor=0b1020" in readme_all)
+ok("README has expanded badge set", readme_all.count("<img src=") >= 14)
+dynamic_badges = ["ci.svg", "codeql.svg", "release.svg", "stars.svg",
+                  "forks.svg", "issues.svg", "commit.svg", "contributors.svg"]
+ok("README uses custom dynamic badges from badges branch",
+   all(f"badges/{b}" in readme_all for b in dynamic_badges))
+ok("README has no third-party shields.io images", "img.shields.io" not in readme_all)
+render_script = ROOT / ".github" / "scripts" / "render_badges.py"
+ok("dynamic badge renderer exists", render_script.is_file())
+badges_wf = ROOT / ".github" / "workflows" / "badges.yml"
+ok("badges workflow exists", badges_wf.is_file())
+if badges_wf.is_file():
+    wf_text = badges_wf.read_text(encoding="utf-8", errors="replace")
+    ok("badges workflow reacts to CI and CodeQL",
+       'workflows: ["CI", "CodeQL"]' in wf_text)
+    ok("badges workflow publishes badges branch", "refs/heads/badges" in wf_text)
+if render_script.is_file():
+    import subprocess
+    proc = subprocess.run([sys.executable, str(render_script), "--self-test"],
+                          capture_output=True, text=True, timeout=60)
+    ok("dynamic badge renderer self-test passes", proc.returncode == 0,
+       (proc.stderr or proc.stdout).strip()[:200])
+    src = render_script.read_text(encoding="utf-8", errors="replace")
+    ok("dynamic badge renderer matches dark pill design",
+       'rx="13"' in src and "#0b1220" in src and "linearGradient" in src)
 sp_svg = ROOT / ".github" / "badges" / "social-preview.svg"
 sp_png = ROOT / ".github" / "badges" / "social-preview.png"
 ok("social preview SVG exists", sp_svg.is_file())
