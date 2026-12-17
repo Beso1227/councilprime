@@ -1,4 +1,4 @@
-# Project Counsel - universal installer (Windows PowerShell 5.1+, PowerShell 7 on any OS)
+# CouncilPrime - universal installer (Windows PowerShell 5.1+, PowerShell 7 on any OS)
 # Safe by default: previews paths, backs up existing installs, never touches
 # unrelated config. Companion installation is user-controlled and prints each
 # companion's official documented integration (no silent downloads).
@@ -12,13 +12,13 @@ param(
 
 $Src = Split-Path -Parent $PSScriptRoot
 $versionFile = Join-Path $Src 'VERSION'
-if(-not (Test-Path $versionFile)){ Write-Error "[PC] Missing VERSION file: $versionFile"; exit 1 }
+if(-not (Test-Path $versionFile)){ Write-Error "[CP] Missing VERSION file: $versionFile"; exit 1 }
 $Version = (Get-Content $versionFile -Raw).Trim()
 # Home directory: USERPROFILE on Windows, HOME on macOS/Linux (pwsh), profile fallback.
 $HomeDir = $env:USERPROFILE
 if(-not $HomeDir){ $HomeDir = $env:HOME }
 if(-not $HomeDir){ $HomeDir = [Environment]::GetFolderPath('UserProfile') }
-if(-not $HomeDir){ Write-Error "[PC] Cannot determine user home directory"; exit 1 }
+if(-not $HomeDir){ Write-Error "[CP] Cannot determine user home directory"; exit 1 }
 # Join path segments using the current OS separator (Windows or Unix).
 function P {
   param([string]$Base, [Parameter(ValueFromRemainingArguments=$true)][string[]]$Parts)
@@ -26,14 +26,14 @@ function P {
   foreach($part in $Parts){ $out = [System.IO.Path]::Combine($out, $part) }
   return $out
 }
-function Log($m){ Write-Host "[PC] $m" }
-function Warn($m){ Write-Warning "[PC] $m" }
-function Fail($m){ Write-Error "[PC] $m"; exit 1 }
+function Log($m){ Write-Host "[CP] $m" }
+function Warn($m){ Write-Warning "[CP] $m" }
+function Fail($m){ Write-Error "[CP] $m"; exit 1 }
 function Hr(){ Write-Host ('-' * 46) }
 
 if ($Help) {
 @"
-Project Counsel installer v$Version
+CouncilPrime installer v$Version
 
 Usage: install.ps1 [options]
   -Local               Install into the current project only
@@ -114,12 +114,13 @@ function IsValidAgent($id){
   foreach($a in $extraAgents){ if($a.id -eq $id){ return $true } }
   return ($id -match '^[a-z0-9][a-z0-9._-]*$')
 }
-function IsProjectCounselDir($d){
+function IsCouncilPrimeDir($d){
   $f = Join-Path $d 'SKILL.md'
   if(-not (Test-Path $f)){ return $false }
   try {
     $head = @(Get-Content $f -TotalCount 5 -ErrorAction Stop)
-    return [bool]($head -match '^name:\s*project-counsel')
+    # Legacy `project-counsel` (pre-4.0.0) installs are also ours.
+    return [bool]($head -match '^name:\s*(councilprime|project-counsel)')
   } catch { return $false }
 }
 # Any existing directory may only be replaced/removed when its SKILL.md is ours.
@@ -184,17 +185,17 @@ function GlobalFor($id){
 }
 function DestFor($id, $scope, $project){
   if($Dest){ return $Dest }
-  if($scope -eq 'global'){ return Join-Path (GlobalFor $id) 'project-counsel' }
-  if($id -eq 'opencode')       { return P $project '.opencode' 'skills' 'project-counsel' }
-  if($id -eq 'codex')          { return P $project '.codex' 'skills' 'project-counsel' }
-  if($id -eq 'claude-code')    { return P $project '.claude' 'skills' 'project-counsel' }
-  if($id -eq 'cursor')         { return P $project '.cursor' 'rules' 'project-counsel' }
-  if($id -eq 'windsurf')       { return P $project '.windsurf' 'rules' 'project-counsel' }
-  if($id -eq 'gemini-cli')     { return P $project '.gemini' 'skills' 'project-counsel' }
-  if($id -eq 'github-copilot') { return P $project '.github' 'skills' 'project-counsel' }
-  if($id -eq 'cline')          { return P $project '.cline' 'rules' 'project-counsel' }
-  if($id -eq 'roo-code')       { return P $project '.roo' 'rules' 'project-counsel' }
-  return P $project '.agents' $id 'project-counsel'
+  if($scope -eq 'global'){ return Join-Path (GlobalFor $id) 'councilprime' }
+  if($id -eq 'opencode')       { return P $project '.opencode' 'skills' 'councilprime' }
+  if($id -eq 'codex')          { return P $project '.codex' 'skills' 'councilprime' }
+  if($id -eq 'claude-code')    { return P $project '.claude' 'skills' 'councilprime' }
+  if($id -eq 'cursor')         { return P $project '.cursor' 'rules' 'councilprime' }
+  if($id -eq 'windsurf')       { return P $project '.windsurf' 'rules' 'councilprime' }
+  if($id -eq 'gemini-cli')     { return P $project '.gemini' 'skills' 'councilprime' }
+  if($id -eq 'github-copilot') { return P $project '.github' 'skills' 'councilprime' }
+  if($id -eq 'cline')          { return P $project '.cline' 'rules' 'councilprime' }
+  if($id -eq 'roo-code')       { return P $project '.roo' 'rules' 'councilprime' }
+  return P $project '.agents' $id 'councilprime'
 }
 function DetectAgents{
   $found = @()
@@ -218,7 +219,8 @@ function DetectAgents{
 
 # ---- update system helpers --------------------------------------------------
 function Get-ManifestVersion($dir){
-  $f = Join-Path $dir '.pc-manifest.json'
+  $f = Join-Path $dir '.cp-manifest.json'
+  if(-not (Test-Path $f)){ $f = Join-Path $dir '.pc-manifest.json' }  # legacy (pre-4.0.0) manifest
   if(-not (Test-Path $f)){ return $null }
   try {
     $m = Get-Content $f -Raw | ConvertFrom-Json
@@ -228,7 +230,7 @@ function Get-ManifestVersion($dir){
 }
 function Write-Manifest($id, $dest){
   $obj = [ordered]@{
-    product = 'project-counsel'
+    product = 'councilprime'
     version = $Version
     installed_at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     scope = $scope
@@ -236,11 +238,11 @@ function Write-Manifest($id, $dest){
     origin = $Src
   }
   $json = $obj | ConvertTo-Json
-  $path = Join-Path $dest '.pc-manifest.json'
+  $path = Join-Path $dest '.cp-manifest.json'
   [System.IO.File]::WriteAllText($path, $json, (New-Object System.Text.UTF8Encoding($false)))
 }
 function Get-BackupRoot {
-  return (P $HomeDir '.project-counsel' 'backups')
+  return (P $HomeDir '.councilprime' 'backups')
 }
 function Get-DestKey($id, $dest, $sc){
   # Stable per-destination key so backups live outside agent skill dirs.
@@ -270,7 +272,7 @@ function Remove-OldBackups($id, $dest, $sc, $keep = 3){
 function Get-LatestVersion {
   if(-not (Get-Command npm -ErrorAction SilentlyContinue)){ return $null }
   try {
-    $out = & npm view project-counsel version --fetch-timeout=5000 --fetch-retries=0 2>$null
+    $out = & npm view councilprime version --fetch-timeout=5000 --fetch-retries=0 2>$null
     if($LASTEXITCODE -ne 0){ return $null }
     $v = (($out | Out-String) -replace '\s', '')
     if($v){ return $v }
@@ -283,31 +285,44 @@ function Add-InstallTo($list, $seen, $s, $id, $d){
     [void]$list.Add([pscustomobject]@{ Scope = $s; Agent = $id; Path = $d })
   }
 }
+function LegacySibling($d){
+  # Legacy (pre-4.0.0) install directory next to a CouncilPrime one.
+  if($d -and $d.EndsWith('councilprime')){
+    $parent = Split-Path -Parent $d
+    if($parent){ return (Join-Path $parent 'project-counsel') }
+  }
+  return $null
+}
+function Add-InstallWithLegacy($list, $seen, $s, $id, $d){
+  Add-InstallTo $list $seen $s $id $d
+  $legacy = LegacySibling $d
+  if($legacy){ Add-InstallTo $list $seen $s $id $legacy }
+}
 function Collect-Installs($wantScope, $wantAgent, $project){
   $list = New-Object System.Collections.ArrayList
   $seen = @{}
   if($Dest){
     # -Dest overrides every computed destination: exactly one target.
     $entryScope = if($Global){ 'global' } elseif($Local){ 'local' } else { 'local' }
-    Add-InstallTo $list $seen $entryScope $wantAgent $Dest
+    Add-InstallWithLegacy $list $seen $entryScope $wantAgent $Dest
     return $list
   }
   if($wantScope -ne 'local'){
     foreach($a in $agents){
       if($wantAgent -and $wantAgent -ne $a.id){ continue }
-      Add-InstallTo $list $seen 'global' $a.id (Join-Path $a.global 'project-counsel')
+      Add-InstallWithLegacy $list $seen 'global' $a.id (Join-Path $a.global 'councilprime')
     }
     foreach($a in $extraAgents){
       if($wantAgent -and $wantAgent -ne $a.id){ continue }
-      $d = P $HomeDir '.config' $a.id 'skills' 'project-counsel'
-      Add-InstallTo $list $seen 'global' $a.id $d
+      $d = P $HomeDir '.config' $a.id 'skills' 'councilprime'
+      Add-InstallWithLegacy $list $seen 'global' $a.id $d
     }
     if(-not $wantAgent){
       $cfg = P $HomeDir '.config'
       if(Test-Path $cfg){
         foreach($g in @(Get-ChildItem $cfg -Directory -ErrorAction SilentlyContinue)){
-          $d = P $g.FullName 'skills' 'project-counsel'
-          Add-InstallTo $list $seen 'global' $g.Name $d
+          Add-InstallTo $list $seen 'global' $g.Name (P $g.FullName 'skills' 'councilprime')
+          Add-InstallTo $list $seen 'global' $g.Name (P $g.FullName 'skills' 'project-counsel')
         }
       }
     }
@@ -315,18 +330,18 @@ function Collect-Installs($wantScope, $wantAgent, $project){
   if($wantScope -ne 'global'){
     foreach($a in $agents){
       if($wantAgent -and $wantAgent -ne $a.id){ continue }
-      Add-InstallTo $list $seen 'local' $a.id (DestFor $a.id 'local' $project)
+      Add-InstallWithLegacy $list $seen 'local' $a.id (DestFor $a.id 'local' $project)
     }
     foreach($a in $extraAgents){
       if($wantAgent -and $wantAgent -ne $a.id){ continue }
-      Add-InstallTo $list $seen 'local' $a.id (DestFor $a.id 'local' $project)
+      Add-InstallWithLegacy $list $seen 'local' $a.id (DestFor $a.id 'local' $project)
     }
     if(-not $wantAgent){
       $base = Join-Path $project '.agents'
       if(Test-Path $base){
         foreach($g in @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue)){
-          $d = Join-Path $g.FullName 'project-counsel'
-          Add-InstallTo $list $seen 'local' $g.Name $d
+          Add-InstallTo $list $seen 'local' $g.Name (Join-Path $g.FullName 'councilprime')
+          Add-InstallTo $list $seen 'local' $g.Name (Join-Path $g.FullName 'project-counsel')
         }
       }
     }
@@ -334,11 +349,11 @@ function Collect-Installs($wantScope, $wantAgent, $project){
   if($wantAgent -and (-not (IsCatalogAgent $wantAgent))){
     # Arbitrary/custom agent ids use the generic fallback destinations.
     if($wantScope -ne 'local'){
-      $gd = P $HomeDir '.config' $wantAgent 'skills' 'project-counsel'
-      Add-InstallTo $list $seen 'global' $wantAgent $gd
+      $gd = P $HomeDir '.config' $wantAgent 'skills' 'councilprime'
+      Add-InstallWithLegacy $list $seen 'global' $wantAgent $gd
     }
     if($wantScope -ne 'global'){
-      Add-InstallTo $list $seen 'local' $wantAgent (DestFor $wantAgent 'local' $project)
+      Add-InstallWithLegacy $list $seen 'local' $wantAgent (DestFor $wantAgent 'local' $project)
     }
   }
   return $list
@@ -346,14 +361,14 @@ function Collect-Installs($wantScope, $wantAgent, $project){
 
 # ---- status / check-update / rollback (no installation changes) ------------
 if($Status){
-  Hr; Log "PROJECT COUNSEL - STATUS (CLI v$Version)"; Hr
+  Hr; Log "COUNCILPRIME - STATUS (CLI v$Version)"; Hr
   $wantScope = 'all'
   if($Global){ $wantScope = 'global' } elseif($Local){ $wantScope = 'local' }
   $installs = @(Collect-Installs $wantScope $Agent $Project)
   $latest = $null
   if(-not $Offline){ $latest = Get-LatestVersion }
   if($installs.Count -eq 0){
-    Log "No Project Counsel installations found."
+    Log "No CouncilPrime installations found."
   } else {
     foreach($i in $installs){
       $v = Get-ManifestVersion $i.Path
@@ -363,6 +378,7 @@ if($Status){
       } elseif($latest){
         if($v -eq $latest){ $note = ' [up to date]' } else { $note = " [update available: $latest]" }
       }
+      if($i.Path -match '[\\/]project-counsel$'){ $note += ' [legacy project-counsel install; remove with --uninstall]' }
       Log ("  {0}  {1}  v{2}  {3}{4}" -f $i.Scope, $i.Agent, $v, $i.Path, $note)
     }
   }
@@ -373,14 +389,14 @@ if($Status){
 }
 
 if($CheckUpdate){
-  Hr; Log "PROJECT COUNSEL - CHECK FOR UPDATES"; Hr
+  Hr; Log "COUNCILPRIME - CHECK FOR UPDATES"; Hr
   $wantScope = 'all'
   if($Global){ $wantScope = 'global' } elseif($Local){ $wantScope = 'local' }
   $installs = @(Collect-Installs $wantScope $Agent $Project)
-  if($installs.Count -eq 0){ Log "No Project Counsel installations found."; exit 0 }
+  if($installs.Count -eq 0){ Log "No CouncilPrime installations found."; exit 0 }
   $latest = Get-LatestVersion
   if(-not $latest){
-    [Console]::Error.WriteLine("[PC] ERROR: Could not determine latest published version (offline, npm missing, or not yet published).")
+    [Console]::Error.WriteLine("[CP] ERROR: Could not determine latest published version (offline, npm missing, or not yet published).")
     exit 1
   }
   $pending = $false
@@ -397,7 +413,7 @@ if($CheckUpdate){
     }
   }
   if($pending){
-    Log "Update with: npx project-counsel@latest --update --yes"
+    Log "Update with: npx councilprime@latest --update --yes"
     exit 10
   }
   Log "All installations are up to date."
@@ -405,7 +421,7 @@ if($CheckUpdate){
 }
 
 if($Rollback){
-  Hr; Log "PROJECT COUNSEL - ROLLBACK"; Hr
+  Hr; Log "COUNCILPRIME - ROLLBACK"; Hr
   $scope = ''
   if($Global){ $scope = 'global' } elseif($Local){ $scope = 'local' }
   $targets = @()
@@ -439,11 +455,11 @@ if($Rollback){
       if($ans -ne 'y' -and $ans -ne 'Y' -and $ans -ne 'yes' -and $ans -ne 'YES'){ Log "Skipped."; continue }
     }
     if(Test-Path $dest){
-      if(-not (IsProjectCounselDir $dest)){
-        Warn "Refusing to replace unrecognized directory (not a Project Counsel install): $dest"
+      if(-not (IsCouncilPrimeDir $dest)){
+        Warn "Refusing to replace unrecognized directory (not a CouncilPrime install): $dest"
         continue
       }
-      $tmp = "$dest.pc-rollback-tmp.$PID"
+      $tmp = "$dest.cp-rollback-tmp.$PID"
       Move-Item $dest $tmp
       try {
         Move-Item $bak $dest
@@ -469,7 +485,7 @@ if($Rollback){
   exit 0
 }
 
-Hr; Log "PROJECT COUNSEL - UNIVERSAL INSTALLER v$Version"; Hr
+Hr; Log "COUNCILPRIME - UNIVERSAL INSTALLER v$Version"; Hr
 
 $scope = ''
 if($Global){ $scope = 'global' } elseif($Local){ $scope = 'local' }
@@ -525,11 +541,13 @@ if(-not $Yes){
 foreach($id in $targets){
   if(-not (IsValidAgent $id)){ continue }
   $dest = DestFor $id $scope $Project
-  Log "Installing Project Counsel for $(DisplayFor $id) -> $dest"
+  Log "Installing CouncilPrime for $(DisplayFor $id) -> $dest"
+  $legacy = LegacySibling $dest
+  if($legacy -and (Test-Path $legacy)){ Warn "Legacy project-counsel install found at $legacy; remove it with --uninstall after confirming this install." }
   if(-not (IsCatalogAgent $id)){ Warn "Generic fallback path - verify against the agent's docs." }
   if(Test-Path $dest){
-    if(-not (IsProjectCounselDir $dest)){
-      Warn "Refusing to replace unrecognized directory (not a Project Counsel install): $dest"
+    if(-not (IsCouncilPrimeDir $dest)){
+      Warn "Refusing to replace unrecognized directory (not a CouncilPrime install): $dest"
       continue
     }
     $oldV = Get-ManifestVersion $dest
@@ -556,13 +574,13 @@ foreach($id in $targets){
     $codexBase = Split-Path -Parent (Split-Path -Parent $dest)
     $adir = Join-Path $codexBase 'agents'
     $yaml = Join-Path $adir 'openai.yaml'
-    $marker = Join-Path $adir '.pc-managed-openai-yaml'
+    $marker = Join-Path $adir '.cp-managed-openai-yaml'
     if(Test-Path $yaml){
       Warn "Existing agents/openai.yaml preserved; implicit invocation needs manual config."
     } else {
       New-Item -ItemType Directory -Force -Path $adir | Out-Null
       Copy-Item (P $Src 'config' 'agents' 'openai.yaml') $yaml -Force
-      Set-Content -Path $marker -Value 'project-counsel' -Encoding ascii
+      Set-Content -Path $marker -Value 'councilprime' -Encoding ascii
       Log "  Implicit invocation enabled via agents/openai.yaml"
     }
   }

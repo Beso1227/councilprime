@@ -1,14 +1,14 @@
 # Installation
 
-Core product: Project Counsel. Companions (Plannotator, Cloudflare Security
+Core product: CouncilPrime. Companions (Plannotator, Cloudflare Security
 Audit) are optional and independently managed.
 
 ## Install with npx (the supported method)
 
 ```bash
-npx project-counsel
-npx project-counsel --local --agent opencode --companions none --yes
-npx project-counsel@latest --update --yes
+npx councilprime
+npx councilprime --local --agent opencode --companions none --yes
+npx councilprime@latest --update --yes
 ```
 
 Requires Node.js 18+ and network access to the npm registry on first run.
@@ -35,7 +35,7 @@ The npm package only delivers the CLI wrapper. All installation logic stays in
 - **Git Bash / WSL**: the bash scripts resolve Windows `.exe`/`.cmd`/`.bat`
   shims when detecting agents and fall back to `USERPROFILE` if `HOME` is unset.
 
-CI smoke tests cover `ubuntu-latest`, `macos-latest`, and `windows-latest`,
+CI smoke tests cover `ubuntu-latest`, `macos-15`, and `windows-latest`,
 including PowerShell 7 installer smoke on Linux/macOS.
 
 ## Direct scripts
@@ -88,7 +88,7 @@ pass `--dest PATH` with `--agent NAME` to install into the exact directory that
 agent reads:
 
 ```bash
-npx project-counsel --local --agent my-cli --dest ./.my-cli/skills/project-counsel --companions none --yes
+npx councilprime --local --agent my-cli --dest ./.my-cli/skills/councilprime --companions none --yes
 ```
 
 `--dest` also works with `--update`, `--status`, `--rollback`, and
@@ -102,12 +102,12 @@ Updating is always an explicit user action.
 
 ### Version manifest and backups
 
-Every install writes `.pc-manifest.json` inside the installed skill directory:
+Every install writes `.cp-manifest.json` inside the installed skill directory:
 
 ```json
 {
-  "product": "project-counsel",
-  "version": "3.0.0",
+  "product": "councilprime",
+  "version": "4.0.0",
   "installed_at": "2026-12-17T13:59:18Z",
   "scope": "global",
   "agent": "opencode",
@@ -116,50 +116,54 @@ Every install writes `.pc-manifest.json` inside the installed skill directory:
 ```
 
 When reinstalling over an existing install, the installer moves the old
-directory into `~/.project-counsel/backups/<key>/<timestamp>` first (outside
+directory into `~/.councilprime/backups/<key>/<timestamp>` first (outside
 agent skill directories, so hosts never discover backups as duplicate skills),
 then copies the new version, writes a fresh manifest, and prunes backups so
 only the 3 most recent remain per install path. Directories without a
 `SKILL.md` are never replaced.
 
 Installs created before manifest support have no manifest; `--status` reports
-their version as unknown and an update adds the manifest.
+their version as unknown and an update adds the manifest. Pre-4.0.0
+`project-counsel` installs (including `.pc-manifest.json`) are still detected
+by `--status`, flagged as legacy, and removed by `--uninstall` or
+`uninstall.sh` / `uninstall.ps1`. Installed copies of the old name are not
+migrated automatically: install `councilprime`, then uninstall the legacy copy.
 
 ### Commands
 
 ```bash
 # Show every detected install (global + current project), its version, and
 # the latest published version on npm. --offline skips the registry check.
-npx project-counsel --status
-npx project-counsel --status --offline
-npx project-counsel --status --global --agent opencode
+npx councilprime --status
+npx councilprime --status --offline
+npx councilprime --status --global --agent opencode
 
 # Compare installed vs latest published without changing anything.
 # Exit codes: 0 = up to date / no installs, 10 = update available,
 #             1 = could not determine latest version.
-npx project-counsel --check-update
+npx councilprime --check-update
 
 # Update: fetch the newest published package, back up, reinstall, prune.
-npx project-counsel@latest --update --global --agent opencode --yes
-npx project-counsel@latest --update --local --agent codex --yes
+npx councilprime@latest --update --global --agent opencode --yes
+npx councilprime@latest --update --local --agent codex --yes
 
 # Roll back: restore the most recent backup for the selected agent/scope.
 # The current install directory is replaced by the newest backup.
-npx project-counsel --rollback --global --agent opencode --yes
+npx councilprime --rollback --global --agent opencode --yes
 ```
 
 Direct scripts accept the same flags: `bash install/install.sh --status`,
 `powershell -ExecutionPolicy Bypass -File install\install.ps1 -Status`, etc.
 
 `--status` and `--check-update` query the npm registry with
-`npm view project-counsel version` (5 s fetch timeout). If npm is missing,
+`npm view councilprime version` (5 s fetch timeout). If npm is missing,
 the machine is offline, or the package is not yet published, `--status` says
 the latest version is unavailable and `--check-update` exits `1`; installed
 versions are still shown from local manifests.
 
 ### Companions
 
-Companions are independent and are **not** updated by Project Counsel. Update
+Companions are independent and are **not** updated by CouncilPrime. Update
 Cloudflare Security Audit and Plannotator through their own official
 mechanisms after reviewing upstream changes; never replace a user-owned
 companion silently. See `integrations/cloudflare-security-audit.md` and
@@ -173,16 +177,17 @@ companion silently. See `integrations/cloudflare-security-audit.md` and
 2. Run `python tests/verify.py` and `npm pack --dry-run`.
 3. Commit, tag (`vX.Y.Z`), and publish with `npm publish` (requires
    `npm login`).
-4. Users update with `npx project-counsel@latest --update ...`.
+4. Users update with `npx councilprime@latest --update ...`.
 
 ## Uninstall
 ```bash
 bash install/uninstall.sh --local --agent opencode
 powershell -ExecutionPolicy Bypass -File install\uninstall.ps1 -Local -Agent opencode
 ```
-Removes only directories that contain the shipped `SKILL.md`. Never deletes
+Removes only directories that contain the shipped `SKILL.md` (or a legacy
+`name: project-counsel` frontmatter from pre-4.0.0 installs). Never deletes
 shared parents, user-managed skills, or companion files. Backups under
-`~/.project-counsel/backups/` are left untouched; remove that directory manually
+`~/.councilprime/backups/` are left untouched; remove that directory manually
 if desired.
 
 ## Automatic invocation

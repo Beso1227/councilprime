@@ -1,4 +1,4 @@
-# Project Counsel — Audit Report
+# CouncilPrime — Audit Report
 
 ## 1. Audit Summary
 - Project classification / purpose:
@@ -37,7 +37,7 @@ Deprecated: __  EOL: __  Unverifiable: __
 ## 8. What Is Actually Working Well
 
 ## 9. Critical Issues
-(Per `PC-F-###`: file, evidence, severity, impact, exact fix.)
+(Per `CP-F-###`: file, evidence, severity, impact, exact fix.)
 
 ## 10. High-Leverage Improvements
 

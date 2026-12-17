@@ -1,45 +1,45 @@
-# Project Counsel
+# CouncilPrime
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/banner.svg" alt="Project Counsel — Universal AI Engineering Review Board" width="100%" />
+  <img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/banner.svg" alt="CouncilPrime — Universal AI Engineering Review Board" width="100%" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/Beso1227/project-counsel/actions/workflows/ci.yml"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/ci.svg" alt="CI status" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/actions/workflows/github-code-scanning/codeql"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/codeql.svg" alt="CodeQL status" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/releases"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/release.svg" alt="Latest release" /></a>
-  <a href="LICENSE"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/license.svg" alt="License: MIT" /></a>
+  <a href="https://github.com/Beso1227/councilprime/actions/workflows/ci.yml"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/ci.svg" alt="CI status" /></a>
+  <a href="https://github.com/Beso1227/councilprime/actions/workflows/github-code-scanning/codeql"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/codeql.svg" alt="CodeQL status" /></a>
+  <a href="https://github.com/Beso1227/councilprime/releases"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/release.svg" alt="Latest release" /></a>
+  <a href="LICENSE"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/license.svg" alt="License: MIT" /></a>
 </p>
 
 <p align="center">
-  <a href="docs/agent-support.md"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/agents.svg" alt="34 agents supported" /></a>
-  <a href="docs/INSTALLATION.md"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/platforms.svg" alt="Windows, macOS, Linux" /></a>
-  <a href="package.json"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/node.svg" alt="Node.js 18 or newer" /></a>
-  <a href="#how-it-works"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/stages.svg" alt="3 gated stages" /></a>
-  <a href="docs/INSTALLATION.md"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/docs.svg" alt="Documentation complete" /></a>
-  <a href="CONTRIBUTING.md"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/prs.svg" alt="PRs welcome" /></a>
+  <a href="docs/agent-support.md"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/agents.svg" alt="34 agents supported" /></a>
+  <a href="docs/INSTALLATION.md"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/platforms.svg" alt="Windows, macOS, Linux" /></a>
+  <a href="package.json"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/node.svg" alt="Node.js 18 or newer" /></a>
+  <a href="#how-it-works"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/stages.svg" alt="3 gated stages" /></a>
+  <a href="docs/INSTALLATION.md"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/docs.svg" alt="Documentation complete" /></a>
+  <a href="CONTRIBUTING.md"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/prs.svg" alt="PRs welcome" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Beso1227/project-counsel/stargazers"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/stars.svg" alt="GitHub stars" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/forks"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/forks.svg" alt="GitHub forks" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/issues"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/issues.svg" alt="Open issues" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/commits/main"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/commit.svg" alt="Last commit" /></a>
-  <a href="https://github.com/Beso1227/project-counsel/graphs/contributors"><img src="https://raw.githubusercontent.com/Beso1227/project-counsel/main/.github/badges/contributors.svg" alt="Contributors" /></a>
+  <a href="https://github.com/Beso1227/councilprime/stargazers"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/stars.svg" alt="GitHub stars" /></a>
+  <a href="https://github.com/Beso1227/councilprime/forks"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/forks.svg" alt="GitHub forks" /></a>
+  <a href="https://github.com/Beso1227/councilprime/issues"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/issues.svg" alt="Open issues" /></a>
+  <a href="https://github.com/Beso1227/councilprime/commits/main"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/commit.svg" alt="Last commit" /></a>
+  <a href="https://github.com/Beso1227/councilprime/graphs/contributors"><img src="https://raw.githubusercontent.com/Beso1227/councilprime/main/.github/badges/contributors.svg" alt="Contributors" /></a>
 </p>
 
 **Universal AI Engineering Review Board, Whole-Product Auditor, Software
 Maintenance & Improvement System.**
 
-Project Counsel is a distributable, agent-agnostic skill that behaves like a
+CouncilPrime is a distributable, agent-agnostic skill that behaves like a
 professional engineering organization: it understands any software project,
 assembles specialist reviewers, verifies findings with real evidence, scores
 engineering maturity honestly, detects outdated technology, plans improvements,
 waits for explicit authorization, implements approved work, and proves the
 result with a re-audit.
 
-> **Status - v3.0.0**
-> Source: [github.com/Beso1227/project-counsel](https://github.com/Beso1227/project-counsel)
+> **Status - v4.0.0**
+> Source: [github.com/Beso1227/councilprime](https://github.com/Beso1227/councilprime)
 > (public, MIT). Install method: `npx`. The npm package is built and ready but
 > **not yet published** — until publication, use `npx .` from a clone.
 > Verification: **all static checks pass** (`python tests/verify.py`) and CodeQL
@@ -81,7 +81,7 @@ result with a re-audit.
 - **Companions** — official Cloudflare Security Audit for deep security work,
   and Plannotator for visual plan/code-diff review. Both independent and
   optional.
-- **Traceability and proof** — stable `PC-F/P/T/U/V/R` IDs, status lifecycle,
+- **Traceability and proof** — stable `CP-F/P/T/U/V/R` IDs, status lifecycle,
   and a mandatory before/after re-audit. Code changed is not proof a bug is fixed.
 - **Persistent knowledge** — with consent, stores architecture, stack, findings,
   scores, plans, update history, and verification — never secrets or full sources.
@@ -152,7 +152,7 @@ test.
 ```
 SKILL.md                 # entry point + self-sufficient core workflow
 package.json             # npm package definition (delivery vehicle)
-bin/project-counsel.js   # npx CLI wrapper (delegates to install/ scripts)
+bin/councilprime.js   # npx CLI wrapper (delegates to install/ scripts)
 references/              # 17 modular methodology files
 adapters/                # 33 named host adapters + generic fallback (34 files)
 integrations/            # Cloudflare Security Audit + Plannotator adapters
@@ -180,16 +180,16 @@ Copy this prompt into your coding agent (OpenCode, Codex, Claude Code, Cursor,
 Cline, Roo Code, Aider, Kiro, or any other):
 
 ```text
-Install Project Counsel. Act as the installer: ask me these choices and use my
+Install CouncilPrime. Act as the installer: ask me these choices and use my
 answers:
 1) Scope: project-local or global?
 2) Companions: none / Plannotator / Cloudflare Security Audit / both / already installed (detect and reuse)?
 3) Confirm before writing anything.
 
 Detect your own agent id, show me the exact install path, then run:
-npx project-counsel --local|--global --agent <id> --companions <choice> --yes --project "<project path>"
+npx councilprime --local|--global --agent <id> --companions <choice> --yes --project "<project path>"
 
-If not published yet, clone https://github.com/Beso1227/project-counsel and run
+If not published yet, clone https://github.com/Beso1227/councilprime and run
 the same as `npx . ...` from the clone. After install, verify SKILL.md exists and
 test discovery; report the result honestly.
 ```
@@ -200,9 +200,9 @@ npx .                                              # interactive
 npx . --local --agent opencode --companions none --yes
 
 # After publication:
-npx project-counsel                                # interactive
-npx project-counsel --local --agent opencode --companions none --yes
-npx project-counsel@latest --update --global --agent opencode --yes
+npx councilprime                                # interactive
+npx councilprime --local --agent opencode --companions none --yes
+npx councilprime@latest --update --global --agent opencode --yes
 ```
 
 Options (all optional; missing values are asked interactively):
@@ -222,7 +222,7 @@ Options (all optional; missing values are asked interactively):
 | `--check-update` | Compare installed vs latest published; exit `10` if an update is available |
 | `--rollback` | Restore the most recent backup for the selected agent(s) |
 | `--offline` | With `--status`: skip the npm registry version check |
-| `--uninstall` | Remove Project Counsel-owned installation files |
+| `--uninstall` | Remove CouncilPrime-owned installation files |
 | `--help`, `--version` | Show help or CLI package version |
 
 Installers preview exact paths, back up on update, require confirmation, and
@@ -231,23 +231,26 @@ companion's official documented integration — nothing is downloaded or execute
 silently. Uninstall example:
 
 ```bash
-npx project-counsel --uninstall --local --agent opencode --yes
+npx councilprime --uninstall --local --agent opencode --yes
 ```
 
 ### Updating
 
-Installed copies are static snapshots. Project Counsel never updates itself in
+Installed copies are static snapshots. CouncilPrime never updates itself in
 the background and never modifies the installed skill while it runs. Each
-install writes `.pc-manifest.json` (version, scope, agent, timestamp, origin).
-Reinstalls move the old copy into `~/.project-counsel/backups/<key>/<timestamp>`
+install writes `.cp-manifest.json` (version, scope, agent, timestamp, origin).
+Reinstalls move the old copy into `~/.councilprime/backups/<key>/<timestamp>`
 (outside agent skill directories, so hosts never discover backups), copy the
-new version, and keep the 3 most recent backups per install path.
+new version, and keep the 3 most recent backups per install path. Pre-4.0.0
+`project-counsel` installs are still listed by `--status` (marked legacy) and
+removed by `--uninstall`; install `councilprime`, then uninstall the legacy
+copy.
 
 ```bash
-npx project-counsel --status                       # installed + latest published
-npx project-counsel --check-update                 # exit 10 if update available
-npx project-counsel@latest --update --global --agent opencode --yes
-npx project-counsel --rollback --global --agent opencode --yes
+npx councilprime --status                       # installed + latest published
+npx councilprime --check-update                 # exit 10 if update available
+npx councilprime@latest --update --global --agent opencode --yes
+npx councilprime --rollback --global --agent opencode --yes
 ```
 
 Companions (Cloudflare Security Audit, Plannotator) are **not** updated by this
@@ -261,7 +264,7 @@ Details: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 ### Cloudflare Security Audit
 Official independent security specialist:
 https://github.com/cloudflare/security-audit-skill
-(skill id `security-audit`). Project Counsel decides scope and coordinates;
+(skill id `security-audit`). CouncilPrime decides scope and coordinates;
 Cloudflare performs deep security investigation under its own current workflow,
 sandboxing, approval, classification, and verification rules. Its source, MIT
 license, and update mechanism are preserved. Never faked, weakened, or

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Project Counsel — safe uninstaller (Linux / macOS / Git Bash / WSL)
-# Removes only Project Counsel-owned files. Never deletes shared parent dirs,
+# CouncilPrime — safe uninstaller (Linux / macOS / Git Bash / WSL)
+# Removes only CouncilPrime-owned files. Never deletes shared parent dirs,
 # user-managed skills, or unrelated configuration. Companions are separate.
 set -euo pipefail
 
@@ -16,7 +16,7 @@ if [ -z "${HOME:-}" ]; then
     HOME="$(cd ~ 2>/dev/null && pwd || true)"
   fi
 fi
-[ -n "${HOME:-}" ] || { printf '[PC] ERROR: HOME is not set\n' >&2; exit 1; }
+[ -n "${HOME:-}" ] || { printf '[CP] ERROR: HOME is not set\n' >&2; exit 1; }
 export HOME
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,9 +25,9 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --local) SCOPE="local"; shift ;;
     --global) SCOPE="global"; shift ;;
-    --agent) [ $# -ge 2 ] || { printf '[PC] ERROR: --agent requires a value\n' >&2; exit 1; }; AGENT="$2"; shift 2 ;;
-    --dest) [ $# -ge 2 ] || { printf '[PC] ERROR: --dest requires a value\n' >&2; exit 1; }; DEST="$2"; shift 2 ;;
-    --project) [ $# -ge 2 ] || { printf '[PC] ERROR: --project requires a value\n' >&2; exit 1; }; PROJECT="$2"; shift 2 ;;
+    --agent) [ $# -ge 2 ] || { printf '[CP] ERROR: --agent requires a value\n' >&2; exit 1; }; AGENT="$2"; shift 2 ;;
+    --dest) [ $# -ge 2 ] || { printf '[CP] ERROR: --dest requires a value\n' >&2; exit 1; }; DEST="$2"; shift 2 ;;
+    --project) [ $# -ge 2 ] || { printf '[CP] ERROR: --project requires a value\n' >&2; exit 1; }; PROJECT="$2"; shift 2 ;;
     --yes) YES=1; shift ;;
     *) shift ;;
   esac
@@ -43,8 +43,8 @@ if [ -n "$DEST" ]; then
   while [ "${DEST%/}" != "$DEST" ] && [ "$DEST" != "/" ]; do DEST="${DEST%/}"; done
 fi
 
-log(){ printf '[PC] %s\n' "$*"; }
-err(){ printf '[PC] ERROR: %s\n' "$*" >&2; }
+log(){ printf '[CP] %s\n' "$*"; }
+err(){ printf '[CP] ERROR: %s\n' "$*" >&2; }
 
 AGENTS=(
   "opencode|$HOME/.config/opencode/skills"
@@ -62,22 +62,22 @@ is_catalog_agent(){ for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && ret
 
 dest_for(){
   local id="$1" base="$2"
-  if [ "$SCOPE" = "global" ]; then printf '%s/project-counsel' "$base"; return; fi
+  if [ "$SCOPE" = "global" ]; then printf '%s/councilprime' "$base"; return; fi
   case "$id" in
-    opencode) printf '%s/.opencode/skills/project-counsel' "$PROJECT" ;;
-    codex) printf '%s/.codex/skills/project-counsel' "$PROJECT" ;;
-    claude-code) printf '%s/.claude/skills/project-counsel' "$PROJECT" ;;
-    cursor) printf '%s/.cursor/rules/project-counsel' "$PROJECT" ;;
-    windsurf) printf '%s/.windsurf/rules/project-counsel' "$PROJECT" ;;
-    gemini-cli) printf '%s/.gemini/skills/project-counsel' "$PROJECT" ;;
-    github-copilot) printf '%s/.github/skills/project-counsel' "$PROJECT" ;;
-    cline) printf '%s/.cline/rules/project-counsel' "$PROJECT" ;;
-    roo-code) printf '%s/.roo/rules/project-counsel' "$PROJECT" ;;
-    *) printf '%s/.agents/%s/project-counsel' "$PROJECT" "$id" ;;
+    opencode) printf '%s/.opencode/skills/councilprime' "$PROJECT" ;;
+    codex) printf '%s/.codex/skills/councilprime' "$PROJECT" ;;
+    claude-code) printf '%s/.claude/skills/councilprime' "$PROJECT" ;;
+    cursor) printf '%s/.cursor/rules/councilprime' "$PROJECT" ;;
+    windsurf) printf '%s/.windsurf/rules/councilprime' "$PROJECT" ;;
+    gemini-cli) printf '%s/.gemini/skills/councilprime' "$PROJECT" ;;
+    github-copilot) printf '%s/.github/skills/councilprime' "$PROJECT" ;;
+    cline) printf '%s/.cline/rules/councilprime' "$PROJECT" ;;
+    roo-code) printf '%s/.roo/rules/councilprime' "$PROJECT" ;;
+    *) printf '%s/.agents/%s/councilprime' "$PROJECT" "$id" ;;
   esac
 }
 
-log "PROJECT COUNSEL — UNINSTALL"
+log "COUNCILPRIME — UNINSTALL"
 targets=()
 add_target() {
   local d="$1" existing
@@ -85,24 +85,38 @@ add_target() {
   for existing in ${targets[@]+"${targets[@]}"}; do [ "$existing" = "$d" ] && return 0; done
   targets+=("$d")
 }
-is_project_counsel_dir() {
+is_councilprime_dir() {
   local d="$1"
-  [ -f "$d/SKILL.md" ] && grep -q '^name:[[:space:]]*project-counsel' "$d/SKILL.md" 2>/dev/null
+  # Legacy `project-counsel` (pre-4.0.0) installs are also ours to remove.
+  [ -f "$d/SKILL.md" ] && grep -Eq '^name:[[:space:]]*(councilprime|project-counsel)' "$d/SKILL.md" 2>/dev/null
+}
+legacy_of(){
+  # Legacy (pre-4.0.0) directory next to a CouncilPrime one.
+  case "$1" in */councilprime) printf '%s/project-counsel' "${1%/councilprime}" ;; esac
+}
+legacy_dest_for(){
+  local d; d="$(dest_for "$1" "$2")"
+  legacy_of "$d"
 }
 if [ -n "$DEST" ]; then
   add_target "$DEST"
+  legacy="$(legacy_of "$DEST")"
+  [ -n "$legacy" ] && add_target "$legacy"
 else
   for row in "${AGENTS[@]}"; do
     id="${row%%|*}"; base="${row#*|}"
     if [ -n "$AGENT" ] && [ "$AGENT" != "$id" ]; then continue; fi
     add_target "$(dest_for "$id" "$base")"
+    add_target "$(legacy_dest_for "$id" "$base")"
   done
 
   # Generic fallback ids (including any unlisted CLI agent).
   if [ -n "$AGENT" ] && ! is_catalog_agent "$AGENT" && [[ "$AGENT" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; then
     if [ "$SCOPE" = "global" ]; then
+      add_target "$HOME/.config/$AGENT/skills/councilprime"
       add_target "$HOME/.config/$AGENT/skills/project-counsel"
     else
+      add_target "$PROJECT/.agents/$AGENT/councilprime"
       add_target "$PROJECT/.agents/$AGENT/project-counsel"
     fi
   fi
@@ -111,20 +125,20 @@ else
   if [ -z "$AGENT" ]; then
     if [ "$SCOPE" != "local" ]; then
       shopt -s nullglob
-      for d in "$HOME"/.config/*/skills/project-counsel; do add_target "$d"; done
+      for d in "$HOME"/.config/*/skills/councilprime "$HOME"/.config/*/skills/project-counsel; do add_target "$d"; done
       shopt -u nullglob
     fi
     if [ "$SCOPE" != "global" ]; then
       shopt -s nullglob
-      for d in "$PROJECT"/.agents/*/project-counsel; do add_target "$d"; done
+      for d in "$PROJECT"/.agents/*/councilprime "$PROJECT"/.agents/*/project-counsel; do add_target "$d"; done
       shopt -u nullglob
     fi
   fi
 fi
 
-if [ ${#targets[@]} -eq 0 ]; then log "No Project Counsel installation found."; exit 0; fi
+if [ ${#targets[@]} -eq 0 ]; then log "No CouncilPrime installation found."; exit 0; fi
 
-log "Will remove (Project Counsel-owned only):"
+log "Will remove (CouncilPrime-owned only):"
 for d in "${targets[@]}"; do log "  - $d"; done
 if [ "$YES" -ne 1 ]; then
   read -r -p "Remove these directories? [y/N] " ans
@@ -133,14 +147,15 @@ fi
 
 for d in "${targets[@]}"; do
   # Only remove if it looks like our install (SKILL.md with our frontmatter).
-  if is_project_counsel_dir "$d"; then
+  if is_councilprime_dir "$d"; then
     rm -rf "$d" && log "Removed: $d"
     case "$d" in
-      */.codex/skills/project-counsel)
+      */.codex/skills/councilprime|*/.codex/skills/project-counsel)
         adir="$(dirname "$(dirname "$d")")/agents"
-        marker="$adir/.pc-managed-openai-yaml"
-        if [ -f "$marker" ]; then
-          rm -f "$adir/openai.yaml" "$marker"
+        marker="$adir/.cp-managed-openai-yaml"
+        lmarker="$adir/.pc-managed-openai-yaml"
+        if [ -f "$marker" ] || [ -f "$lmarker" ]; then
+          rm -f "$adir/openai.yaml" "$marker" "$lmarker"
           log "Removed managed config: $adir/openai.yaml"
         fi ;;
     esac

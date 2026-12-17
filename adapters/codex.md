@@ -6,7 +6,7 @@ Canonical methodology: `SKILL.md` (do not duplicate here).
 Ship `config/agents/openai.yaml`:
 
 ```yaml
-name: project-counsel
+name: councilprime
 description: >-
   (same model-facing description as SKILL.md; keep trigger branches)
 allow_implicit_invocation: true

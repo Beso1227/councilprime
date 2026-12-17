@@ -30,8 +30,8 @@ body:
   - type: input
     id: skill-version
     attributes:
-      label: Project Counsel version
-      description: Output of `npx project-counsel --version` or `node bin/project-counsel.js --version`.
+      label: CouncilPrime version
+      description: Output of `npx councilprime --version` or `node bin/councilprime.js --version`.
     validations:
       required: true
   - type: dropdown

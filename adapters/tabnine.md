@@ -13,7 +13,7 @@ Project Tabnine rules/configuration location — confirm against current Tabnine
 Manual / recommendation-based.
 
 ## Installation
-Install with `npx project-counsel --agent tabnine ...`. The installer shows the
+Install with `npx councilprime --agent tabnine ...`. The installer shows the
 exact destination in its review step before writing anything. Where the host
 has no documented skill directory, a clearly labeled generic fallback is used;
 confirm that path against this host's current documentation before accepting.

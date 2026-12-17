@@ -4,12 +4,12 @@ Stable IDs connect every activity to its origin.
 
 | Prefix | Meaning |
 |---|---|
-| `PC-F-###` | Finding |
-| `PC-P-###` | Plan / plan task |
-| `PC-T-###` | Implementation task |
-| `PC-U-###` | Update task |
-| `PC-V-###` | Verification |
-| `PC-R-###` | Re-audit |
+| `CP-F-###` | Finding |
+| `CP-P-###` | Plan / plan task |
+| `CP-T-###` | Implementation task |
+| `CP-U-###` | Update task |
+| `CP-V-###` | Verification |
+| `CP-R-###` | Re-audit |
 
 Every implemented change links to an original finding (or an independently
 approved improvement). Every verification links to the task it verifies.

@@ -1,10 +1,10 @@
 {
-  "name": "project-counsel",
-  "version": "3.0.0",
-  "description": "Universal AI engineering review board and whole-product auditor. Installs the Project Counsel skill into supported coding agents.",
+  "name": "councilprime",
+  "version": "4.0.0",
+  "description": "Universal AI engineering review board and whole-product auditor. Installs the CouncilPrime skill into supported coding agents.",
   "author": "Basem Hany (https://github.com/Beso1227)",
   "bin": {
-    "project-counsel": "bin/project-counsel.js"
+    "councilprime": "bin/councilprime.js"
   },
   "files": [
     "bin/",
@@ -26,7 +26,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node bin/project-counsel.js --help && python tests/verify.py",
+    "test": "node bin/councilprime.js --help && python tests/verify.py",
     "verify": "python tests/verify.py"
   },
   "keywords": [
@@ -41,11 +41,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Beso1227/project-counsel.git"
+    "url": "git+https://github.com/Beso1227/councilprime.git"
   },
-  "homepage": "https://github.com/Beso1227/project-counsel#readme",
+  "homepage": "https://github.com/Beso1227/councilprime#readme",
   "bugs": {
-    "url": "https://github.com/Beso1227/project-counsel/issues"
+    "url": "https://github.com/Beso1227/councilprime/issues"
   },
   "publishConfig": {
     "access": "public"

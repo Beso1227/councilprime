@@ -22,7 +22,7 @@ until the user confirms.
 
 ## Step 1 — Mode (single-select, 2 options)
 
-Question: "What should Project Counsel examine?"
+Question: "What should CouncilPrime examine?"
 Header: "Audit scope"
 
 | Option | Description |
@@ -74,7 +74,7 @@ as Maintenance & Updates into smaller groups if the host limits option count).
 Show this instead of the full catalog:
 
 ```text
-PROJECT COUNSEL — AUDIT SCOPE
+COUNCILPRIME — AUDIT SCOPE
 [1] FULL PROJECT AUDIT — every applicable dimension
 [2] SELECT SPECIFIC AUDIT AREAS — choose categories below (multi-select)
 

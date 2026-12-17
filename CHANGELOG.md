@@ -1,9 +1,20 @@
 # Changelog
 
-All notable changes to Project Counsel are documented here.
+All notable changes to CouncilPrime are documented here.
 
-## Unreleased
+## 4.0.0
 
+- Renamed the project and skill from **Project Counsel** to **CouncilPrime**:
+  GitHub repository `Beso1227/councilprime`, npm package and CLI `councilprime`
+  (`npx councilprime`), skill id `councilprime`, skill directories
+  `.../skills/councilprime`, manifest `.cp-manifest.json`, backups under
+  `~/.councilprime/backups/`, and traceability IDs `CP-F/P/T/U/V/R`.
+- Legacy cleanup: `--status` and `--uninstall` still discover pre-4.0.0
+  `project-counsel` installs, the replacement/rollback guards accept their
+  `name: project-counsel` frontmatter and `.pc-manifest.json`, Codex config
+  markers from either name are cleaned up, and `--status` flags legacy copies
+  as `[legacy project-counsel install; remove with --uninstall]`. Installing
+  next to a legacy copy prints a warning.
 - Cross-OS installer hardening for Windows, macOS, and Linux: the Node CLI
   tries `powershell.exe` then `pwsh` on Windows and `bash` then `pwsh` on
   macOS/Linux, with a clear error if neither exists; PowerShell installers
@@ -18,8 +29,8 @@ All notable changes to Project Counsel are documented here.
   (letters, digits, `.`, `_`, `-`) via the generic fallback, and `--dest PATH`
   installs into an exact custom directory for named or unlisted agents across
   install, update, status, rollback, and uninstall. Destructive operations
-  refuse to replace or remove directories whose `SKILL.md` is not Project
-  Counsel's.
+  refuse to replace or remove directories whose `SKILL.md` is not
+  CouncilPrime's.
 - CI now runs installer smoke tests on `ubuntu-latest`, `macos-15`, and
   `windows-latest`, PowerShell 7 installer smoke on Linux/macOS, and PowerShell
   syntax checks on all three OSes.
@@ -72,11 +83,11 @@ All notable changes to Project Counsel are documented here.
 
 ## 1.1.0
 
-- Explicit update system: per-install `.pc-manifest.json`, `--status`,
+- Explicit update system: per-install `.cp-manifest.json`, `--status`,
   `--check-update` (exit 10 when an update is available), `--rollback`,
   `--offline` registry skip, backup pruning (last 3 kept), and update/release
   docs. Installed skills are static snapshots and never self-update in the
-  background. Backups live in `~/.project-counsel/backups/`, outside agent
+  background. Backups live in `~/.councilprime/backups/`, outside agent
   skill directories, so hosts cannot discover them as duplicate skills.
 - Compact staged audit selector: mode -> 8-category multi-select (OpenCode
   `question` with `multiple: true`) -> optional subarea fine-tune, with a short
@@ -105,4 +116,4 @@ Initial complete release.
   matrix marking host activation as unverified until tested.
 - README, installation guide, architecture, LICENSE, version.
 - npm package with a cross-platform CLI wrapper; supported install method is
-  `npx project-counsel`.
+  `npx councilprime`.

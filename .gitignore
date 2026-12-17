@@ -52,11 +52,11 @@ env/
 *.tmp
 .cache/
 tmp/
-.pc-state/
+.cp-state/
 
-# Project Counsel installer artifacts and local test installs
-*.pc-bak.*
-.pc-manifest.json
+# CouncilPrime installer artifacts and local test installs
+*.cp-bak.*
+.cp-manifest.json
 .opencode/
 .codex/
 .claude/

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Counsel — universal installer (Linux / macOS / Git Bash / WSL)
+# CouncilPrime — universal installer (Linux / macOS / Git Bash / WSL)
 # Safe by default: previews paths, backs up existing installs, never touches
 # unrelated config. Companion installation is user-controlled and uses each
 # companion's official documented integration (never silent downloads).
@@ -18,16 +18,16 @@ if [ -z "${HOME:-}" ]; then
     HOME="$(cd ~ 2>/dev/null && pwd || true)"
   fi
 fi
-[ -n "${HOME:-}" ] || { printf '[PC] ERROR: HOME is not set\n' >&2; exit 1; }
+[ -n "${HOME:-}" ] || { printf '[CP] ERROR: HOME is not set\n' >&2; exit 1; }
 export HOME
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="$(tr -d '[:space:]' < "$SRC/VERSION")"
 
 # ---- logging ---------------------------------------------------------------
-log()  { printf '[PC] %s\n' "$*"; }
-warn() { printf '[PC] WARNING: %s\n' "$*" >&2; }
-err()  { printf '[PC] ERROR: %s\n' "$*" >&2; }
+log()  { printf '[CP] %s\n' "$*"; }
+warn() { printf '[CP] WARNING: %s\n' "$*" >&2; }
+err()  { printf '[CP] ERROR: %s\n' "$*" >&2; }
 die()  { err "$*"; exit 1; }
 hr()   { printf '────────────────────────────────────────────\n'; }
 
@@ -58,7 +58,7 @@ done
 
 if [ "$HELP" -eq 1 ]; then
   cat <<EOF
-Project Counsel installer v$VERSION
+CouncilPrime installer v$VERSION
 
 Usage: install.sh [options]
   --local              Install into the current project only
@@ -76,7 +76,7 @@ Usage: install.sh [options]
   --check-update       Compare installed vs latest (exit 10 if update available)
   --rollback           Restore the most recent backup for selected agent(s)
   --offline            With --status: skip the npm registry version check
-  --uninstall          Remove Project Counsel-owned files (see uninstall.sh)
+  --uninstall          Remove CouncilPrime-owned files (see uninstall.sh)
   --help               Show this help
 
 Supported agents (documented destinations):
@@ -204,16 +204,16 @@ local_dest_for() {
   local id="$1"
   # Project-local: agent-specific skill/rules folder under the project.
   case "$id" in
-    opencode)   printf '%s/.opencode/skills/project-counsel' "$PROJECT" ;;
-    codex)      printf '%s/.codex/skills/project-counsel' "$PROJECT" ;;
-    claude-code)printf '%s/.claude/skills/project-counsel' "$PROJECT" ;;
-    cursor)     printf '%s/.cursor/rules/project-counsel' "$PROJECT" ;;
-    windsurf)   printf '%s/.windsurf/rules/project-counsel' "$PROJECT" ;;
-    gemini-cli) printf '%s/.gemini/skills/project-counsel' "$PROJECT" ;;
-    github-copilot) printf '%s/.github/skills/project-counsel' "$PROJECT" ;;
-    cline)      printf '%s/.cline/rules/project-counsel' "$PROJECT" ;;
-    roo-code)   printf '%s/.roo/rules/project-counsel' "$PROJECT" ;;
-    *)          printf '%s/.agents/%s/project-counsel' "$PROJECT" "$id" ;;
+    opencode)   printf '%s/.opencode/skills/councilprime' "$PROJECT" ;;
+    codex)      printf '%s/.codex/skills/councilprime' "$PROJECT" ;;
+    claude-code)printf '%s/.claude/skills/councilprime' "$PROJECT" ;;
+    cursor)     printf '%s/.cursor/rules/councilprime' "$PROJECT" ;;
+    windsurf)   printf '%s/.windsurf/rules/councilprime' "$PROJECT" ;;
+    gemini-cli) printf '%s/.gemini/skills/councilprime' "$PROJECT" ;;
+    github-copilot) printf '%s/.github/skills/councilprime' "$PROJECT" ;;
+    cline)      printf '%s/.cline/rules/councilprime' "$PROJECT" ;;
+    roo-code)   printf '%s/.roo/rules/councilprime' "$PROJECT" ;;
+    *)          printf '%s/.agents/%s/councilprime' "$PROJECT" "$id" ;;
   esac
 }
 
@@ -221,16 +221,18 @@ dest_for() {
   local id="$1"
   if [ -n "$DEST" ]; then printf '%s' "$DEST"; return; fi
   if [ "$SCOPE" = "global" ]; then
-    printf '%s/project-counsel' "$(global_base "$id")"
+    printf '%s/councilprime' "$(global_base "$id")"
   else
     local_dest_for "$id"
   fi
 }
 
 # Any existing directory may only be replaced/removed when its SKILL.md is ours.
-is_project_counsel_dir() {
+# Legacy `project-counsel` installs (pre-4.0.0) count as ours so that updates,
+# rollbacks, and uninstalls keep handling them after the rename.
+is_councilprime_dir() {
   local d="$1"
-  [ -f "$d/SKILL.md" ] && grep -q '^name:[[:space:]]*project-counsel' "$d/SKILL.md" 2>/dev/null
+  [ -f "$d/SKILL.md" ] && grep -Eq '^name:[[:space:]]*(councilprime|project-counsel)' "$d/SKILL.md" 2>/dev/null
 }
 
 is_catalog_agent() {
@@ -261,7 +263,8 @@ fi
 
 # ---- update system helpers --------------------------------------------------
 manifest_version() {
-  local f="$1/.pc-manifest.json"
+  local f="$1/.cp-manifest.json"
+  [ -f "$f" ] || f="$1/.pc-manifest.json"   # legacy (pre-4.0.0) manifest
   [ -f "$f" ] || return 0
   sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | head -n 1
 }
@@ -270,9 +273,9 @@ write_manifest() {
   local id="$1" dest="$2" ts origin
   ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   origin="$(printf '%s' "$SRC" | sed 's/\\/\\\\/g; s/"/\\"/g')"
-  cat > "$dest/.pc-manifest.json" <<EOF
+  cat > "$dest/.cp-manifest.json" <<EOF
 {
-  "product": "project-counsel",
+  "product": "councilprime",
   "version": "$VERSION",
   "installed_at": "$ts",
   "scope": "$SCOPE",
@@ -283,7 +286,7 @@ EOF
 }
 
 backup_root() {
-  printf '%s/.project-counsel/backups' "$HOME"
+  printf '%s/.councilprime/backups' "$HOME"
 }
 
 dest_key() {
@@ -328,7 +331,7 @@ prune_backups() {
 latest_version() {
   command -v npm >/dev/null 2>&1 || return 1
   local v
-  v="$(npm view project-counsel version --fetch-timeout=5000 --fetch-retries=0 2>/dev/null | tr -d '[:space:]' || true)"
+  v="$(npm view councilprime version --fetch-timeout=5000 --fetch-retries=0 2>/dev/null | tr -d '[:space:]' || true)"
   [ -n "$v" ] || return 1
   printf '%s' "$v"
 }
@@ -342,29 +345,45 @@ add_install() {
   INSTALLS+=("$s|$id|$d")
 }
 
+legacy_sibling() {
+  # Legacy (pre-4.0.0) install directory that sits next to a CouncilPrime one.
+  local d="$1"
+  case "$d" in
+    */councilprime) printf '%s/project-counsel' "${d%/councilprime}" ;;
+  esac
+}
+
+add_install_with_legacy() {
+  # Usage: add_install_with_legacy <scope> <agent-id> <dest>
+  add_install "$1" "$2" "$3"
+  local legacy
+  legacy="$(legacy_sibling "$3")"
+  [ -n "$legacy" ] && add_install "$1" "$2" "$legacy"
+}
+
 collect_installs() {
   # Usage: collect_installs all|global|local [agent-id]
   local want_scope="$1" want_agent="$2" row id d
   INSTALLS=()
   if [ -n "$DEST" ]; then
     # --dest overrides every computed destination: exactly one target.
-    add_install "${SCOPE:-local}" "$want_agent" "$DEST"
+    add_install_with_legacy "${SCOPE:-local}" "$want_agent" "$DEST"
     return 0
   fi
   if [ "$want_scope" != "local" ]; then
     for row in "${AGENTS[@]}"; do
       id="${row%%|*}"
       [ -z "$want_agent" ] || [ "$want_agent" = "$id" ] || continue
-      add_install global "$id" "$(global_base "$id")/project-counsel"
+      add_install_with_legacy global "$id" "$(global_base "$id")/councilprime"
     done
     for row in "${EXTRA_AGENTS[@]}"; do
       id="${row%%|*}"
       [ -z "$want_agent" ] || [ "$want_agent" = "$id" ] || continue
-      add_install global "$id" "$HOME/.config/$id/skills/project-counsel"
+      add_install_with_legacy global "$id" "$HOME/.config/$id/skills/councilprime"
     done
     if [ -z "$want_agent" ]; then
       shopt -s nullglob
-      for d in "$HOME"/.config/*/skills/project-counsel; do
+      for d in "$HOME"/.config/*/skills/councilprime "$HOME"/.config/*/skills/project-counsel; do
         id="${d#"$HOME"/.config/}"; id="${id%%/*}"
         add_install global "$id" "$d"
       done
@@ -375,16 +394,16 @@ collect_installs() {
     for row in "${AGENTS[@]}"; do
       id="${row%%|*}"
       [ -z "$want_agent" ] || [ "$want_agent" = "$id" ] || continue
-      add_install local "$id" "$(local_dest_for "$id")"
+      add_install_with_legacy local "$id" "$(local_dest_for "$id")"
     done
     for row in "${EXTRA_AGENTS[@]}"; do
       id="${row%%|*}"
       [ -z "$want_agent" ] || [ "$want_agent" = "$id" ] || continue
-      add_install local "$id" "$(local_dest_for "$id")"
+      add_install_with_legacy local "$id" "$(local_dest_for "$id")"
     done
     if [ -z "$want_agent" ]; then
       shopt -s nullglob
-      for d in "$PROJECT"/.agents/*/project-counsel; do
+      for d in "$PROJECT"/.agents/*/councilprime "$PROJECT"/.agents/*/project-counsel; do
         id="${d#"$PROJECT"/.agents/}"; id="${id%%/*}"
         add_install local "$id" "$d"
       done
@@ -394,10 +413,10 @@ collect_installs() {
   if [ -n "$want_agent" ] && ! is_catalog_agent "$want_agent"; then
     # Arbitrary/custom agent ids use the generic fallback destinations.
     if [ "$want_scope" != "local" ]; then
-      add_install global "$want_agent" "$HOME/.config/$want_agent/skills/project-counsel"
+      add_install_with_legacy global "$want_agent" "$HOME/.config/$want_agent/skills/councilprime"
     fi
     if [ "$want_scope" != "global" ]; then
-      add_install local "$want_agent" "$(local_dest_for "$want_agent")"
+      add_install_with_legacy local "$want_agent" "$(local_dest_for "$want_agent")"
     fi
   fi
 }
@@ -405,13 +424,13 @@ collect_installs() {
 # ---- status / check-update / rollback (no installation changes) ------------
 if [ "$STATUS" -eq 1 ]; then
   hr
-  log "PROJECT COUNSEL — STATUS (CLI v$VERSION)"
+  log "COUNCILPRIME — STATUS (CLI v$VERSION)"
   hr
   collect_installs "${SCOPE:-all}" "$AGENT"
   latest=""
   if [ "$OFFLINE" -eq 0 ]; then latest="$(latest_version || true)"; fi
   if [ ${#INSTALLS[@]} -eq 0 ]; then
-    log "No Project Counsel installations found."
+    log "No CouncilPrime installations found."
   else
     for row in "${INSTALLS[@]}"; do
       s="${row%%|*}"; rest="${row#*|}"; id="${rest%%|*}"; d="${rest#*|}"
@@ -422,6 +441,7 @@ if [ "$STATUS" -eq 1 ]; then
       elif [ -n "$latest" ]; then
         if [ "$v" = "$latest" ]; then note=" [up to date]"; else note=" [update available: $latest]"; fi
       fi
+      case "$d" in */project-counsel) note="$note [legacy project-counsel install; remove with --uninstall]" ;; esac
       log "  $s  $id  v$v  $d$note"
     done
   fi
@@ -437,11 +457,11 @@ fi
 
 if [ "$CHECK_UPDATE" -eq 1 ]; then
   hr
-  log "PROJECT COUNSEL — CHECK FOR UPDATES"
+  log "COUNCILPRIME — CHECK FOR UPDATES"
   hr
   collect_installs "${SCOPE:-all}" "$AGENT"
   if [ ${#INSTALLS[@]} -eq 0 ]; then
-    log "No Project Counsel installations found."
+    log "No CouncilPrime installations found."
     exit 0
   fi
   latest="$(latest_version || true)"
@@ -464,7 +484,7 @@ if [ "$CHECK_UPDATE" -eq 1 ]; then
     fi
   done
   if [ "$pending" -eq 1 ]; then
-    log "Update with: npx project-counsel@latest --update --yes"
+    log "Update with: npx councilprime@latest --update --yes"
     exit 10
   fi
   log "All installations are up to date."
@@ -473,7 +493,7 @@ fi
 
 if [ "$ROLLBACK" -eq 1 ]; then
   hr
-  log "PROJECT COUNSEL — ROLLBACK"
+  log "COUNCILPRIME — ROLLBACK"
   hr
   TARGETS=""
   if [ "$ALL" -eq 1 ]; then
@@ -509,11 +529,11 @@ if [ "$ROLLBACK" -eq 1 ]; then
       case "$ans" in y|Y|yes|YES) ;; *) log "Skipped."; continue ;; esac
     fi
     if [ -e "$dest" ]; then
-      if ! is_project_counsel_dir "$dest"; then
-        warn "Refusing to replace unrecognized directory (not a Project Counsel install): $dest"
+      if ! is_councilprime_dir "$dest"; then
+        warn "Refusing to replace unrecognized directory (not a CouncilPrime install): $dest"
         continue
       fi
-      tmp="${dest}.pc-rollback-tmp.$$"
+      tmp="${dest}.cp-rollback-tmp.$$"
       mv "$dest" "$tmp" || { warn "Could not move current install; skipping."; continue; }
       if mv "$bak" "$dest"; then
         rm -rf "$tmp"
@@ -536,7 +556,7 @@ if [ "$ROLLBACK" -eq 1 ]; then
 fi
 
 hr
-log "PROJECT COUNSEL — UNIVERSAL INSTALLER v$VERSION"
+log "COUNCILPRIME — UNIVERSAL INSTALLER v$VERSION"
 hr
 
 # ---- companion detection (global and project-local) ------------------------
@@ -571,7 +591,7 @@ detect_plannotator() {
 pl_guidance() {
   log "Plannotator: https://plannotator.ai/  docs: https://docs.plannotator.ai/"
   log "Install using its official documented integration for your agent."
-  log "Project Counsel does not download or execute it automatically."
+  log "CouncilPrime does not download or execute it automatically."
 }
 cf_guidance() {
   log "Cloudflare Security Audit: https://github.com/cloudflare/security-audit-skill"
@@ -638,12 +658,16 @@ fi
 
 # ---- install core -----------------------------------------------------------
 install_one() {
-  local id="$1" dest; dest="$(dest_for "$id")"
-  log "Installing Project Counsel for $(display_for "$id") -> $dest"
+  local id="$1" dest legacy; dest="$(dest_for "$id")"
+  log "Installing CouncilPrime for $(display_for "$id") -> $dest"
+  legacy="$(legacy_sibling "$dest")"
+  if [ -n "$legacy" ] && [ "$legacy" != "$dest" ] && [ -d "$legacy" ]; then
+    warn "Legacy project-counsel install found at $legacy; remove it with --uninstall after confirming this install."
+  fi
   is_catalog_agent "$id" || warn "Generic fallback path — verify against the agent's docs."
   if [ -e "$dest" ]; then
-    if ! is_project_counsel_dir "$dest"; then
-      warn "Refusing to replace unrecognized directory (not a Project Counsel install): $dest"
+    if ! is_councilprime_dir "$dest"; then
+      warn "Refusing to replace unrecognized directory (not a CouncilPrime install): $dest"
       return 0
     fi
     local old_v bak bak_root
@@ -670,13 +694,13 @@ install_one() {
     codex_base="$(dirname "$(dirname "$dest")")"
     adir="$codex_base/agents"
     yaml="$adir/openai.yaml"
-    marker="$adir/.pc-managed-openai-yaml"
+    marker="$adir/.cp-managed-openai-yaml"
     if [ -e "$yaml" ]; then
       warn "Existing agents/openai.yaml preserved; implicit invocation needs manual config."
     else
       mkdir -p "$adir"
       cp "$SRC/config/agents/openai.yaml" "$yaml"
-      printf 'project-counsel\n' > "$marker"
+      printf 'councilprime\n' > "$marker"
       log "  Implicit invocation enabled via agents/openai.yaml"
     fi
   fi

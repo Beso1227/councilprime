@@ -10,17 +10,17 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const VERSION = require(path.join(ROOT, 'package.json')).version;
 
-const HELP = `Project Counsel v${VERSION}
+const HELP = `CouncilPrime v${VERSION}
 
-Install the Project Counsel skill into a supported coding agent.
+Install the CouncilPrime skill into a supported coding agent.
 
 Platforms: Windows, macOS, Linux; other OSes work when bash or PowerShell 7
 (pwsh) is available alongside Node.js 18+. The CLI picks PowerShell on Windows
 and bash on macOS/Linux, falling back to the other shell when needed.
 
 Usage:
-  npx project-counsel [options]
-  npx project-counsel@latest [options]   (force newest published version)
+  npx councilprime [options]
+  npx councilprime@latest [options]   (force newest published version)
 
 Options (all optional; missing values are asked interactively):
   --local              Install into the current project only
@@ -39,18 +39,18 @@ Options (all optional; missing values are asked interactively):
   --check-update       Compare installed vs latest (exit 10 if update available)
   --rollback           Restore the most recent backup for selected agent(s)
   --offline            With --status: skip the npm registry version check
-  --uninstall          Remove Project Counsel-owned installation files
+  --uninstall          Remove CouncilPrime-owned installation files
   --help               Show this help
   --version            Show the CLI package version
 
 Examples:
-  npx project-counsel --local --agent opencode --companions none --yes
-  npx project-counsel --global --all --companions both --yes
-  npx project-counsel --local --agent my-cli --dest ./.my-cli/skills/project-counsel --companions none --yes
-  npx project-counsel --status
-  npx project-counsel --check-update
-  npx project-counsel@latest --update --yes
-  npx project-counsel --rollback --global --agent opencode --yes
+  npx councilprime --local --agent opencode --companions none --yes
+  npx councilprime --global --all --companions both --yes
+  npx councilprime --local --agent my-cli --dest ./.my-cli/skills/councilprime --companions none --yes
+  npx councilprime --status
+  npx councilprime --check-update
+  npx councilprime@latest --update --yes
+  npx councilprime --rollback --global --agent opencode --yes
 
 Companions are optional and use their own official integrations; this
 installer never downloads or executes companion code silently.
@@ -130,14 +130,14 @@ for (const candidate of candidates) {
     if (result.error.code === 'ENOENT') {
       continue;
     }
-    process.stderr.write(`[PC] Could not run the installer (${candidate.command}): ${result.error.message}\n`);
+    process.stderr.write(`[CP] Could not run the installer (${candidate.command}): ${result.error.message}\n`);
     process.exit(1);
   }
   process.exit(result.status == null ? 1 : result.status);
 }
 
 process.stderr.write(
-  `[PC] Could not run the installer: no supported shell found (tried ${candidates.map((c) => c.command).join(', ')}).\n` +
-  '[PC] Install bash or PowerShell 7 (pwsh), or run the installer script directly from install/.\n'
+  `[CP] Could not run the installer: no supported shell found (tried ${candidates.map((c) => c.command).join(', ')}).\n` +
+  '[CP] Install bash or PowerShell 7 (pwsh), or run the installer script directly from install/.\n'
 );
 process.exit(1);

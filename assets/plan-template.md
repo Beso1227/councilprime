@@ -1,14 +1,14 @@
-# Project Counsel — Implementation / Update Plan
+# CouncilPrime — Implementation / Update Plan
 
-Audit ID: `PC-A-###`   Plan ID: `PC-P-###`   Status: Draft | Approved | Rejected
+Audit ID: `CP-A-###`   Plan ID: `CP-P-###`   Status: Draft | Approved | Rejected
 
 ## Plan summary
-- Source findings: `PC-F-###` ...
+- Source findings: `CP-F-###` ...
 - Scope:
 - Companion review: Plannotator [yes/no]
 
-## Task `PC-T-###` / `PC-U-###`
-- Source finding: `PC-F-###`
+## Task `CP-T-###` / `CP-U-###`
+- Source finding: `CP-F-###`
 - Objective:
 - Affected files:
 - Technical steps:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Project Counsel's dynamic badges as dark, rounded SVG pills.
+"""Render CouncilPrime's dynamic badges as dark, rounded SVG pills.
 
 Matches the static badge design in .github/badges/ (dark gradient background,
 gradient border, neon label icon, uppercase monospace label, gradient value).
@@ -156,7 +156,7 @@ class GitHub:
         url = path if path.startswith("http") else f"{self.api}{path}"
         req = urllib.request.Request(url, method="GET")
         req.add_header("Accept", "application/vnd.github+json")
-        req.add_header("User-Agent", "project-counsel-badges")
+        req.add_header("User-Agent", "councilprime-badges")
         req.add_header("X-GitHub-Api-Version", "2022-11-28")
         if self.token:
             req.add_header("Authorization", f"Bearer {self.token}")
@@ -346,8 +346,8 @@ def self_test() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Render dynamic Project Counsel badges")
-    parser.add_argument("--repo", default="Beso1227/project-counsel")
+    parser = argparse.ArgumentParser(description="Render dynamic CouncilPrime badges")
+    parser.add_argument("--repo", default="Beso1227/councilprime")
     parser.add_argument("--out", default="dist-badges")
     parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
     parser.add_argument("--self-test", action="store_true")

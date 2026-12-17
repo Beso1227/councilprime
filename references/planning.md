@@ -5,8 +5,8 @@ changes are made in this stage.
 
 ## Plan requirements
 For each task record:
-- Task ID (`PC-P-###` for plan, `PC-T-###` implementation, `PC-U-###` update).
-- Source finding ID (`PC-F-###`) it resolves.
+- Task ID (`CP-P-###` for plan, `CP-T-###` implementation, `CP-U-###` update).
+- Source finding ID (`CP-F-###`) it resolves.
 - Objective.
 - Affected files.
 - Technical steps.

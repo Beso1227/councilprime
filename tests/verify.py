@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Project Counsel static verification.
+"""CouncilPrime static verification.
 
 Validates structure, frontmatter, cross-references, metadata, adapters,
 companion provenance, installer flags, and docs. No external network calls.
@@ -28,7 +28,7 @@ def read(rel: str) -> str:
 # 1. Required files
 required = [
     "SKILL.md", "README.md", "LICENSE", "VERSION", "CHANGELOG.md",
-    "package.json", "bin/project-counsel.js",
+    "package.json", "bin/councilprime.js",
     "references/automatic-invocation.md", "references/audit-selection.md",
     "references/project-discovery.md", "references/whole-product-inspection.md",
     "references/engineering-assessments.md", "references/ui-ux.md",
@@ -56,7 +56,7 @@ for rel in required:
 # 2. SKILL.md frontmatter
 skill = read("SKILL.md")
 ok("SKILL.md has frontmatter", skill.startswith("---\n"))
-ok("SKILL.md name is project-counsel", bool(re.search(r'^name:\s*project-counsel\s*$', skill, re.M)))
+ok("SKILL.md name is councilprime", bool(re.search(r'^name:\s*councilprime\s*$', skill, re.M)))
 ok("SKILL.md has description", bool(re.search(r'^description:', skill, re.M)))
 ok("SKILL.md not user-invoked (no disable-model-invocation)", "disable-model-invocation" not in skill)
 ok("SKILL.md does not disable opencode autoinvoke", "opencode/autoinvoke: false" not in skill)
@@ -65,7 +65,7 @@ for kw in ["Full Project Audit", "six", "Stage 1", "Stage 2", "Stage 3", "re-aud
 
 # 3. Codex config
 codex = read("config/agents/openai.yaml")
-ok("openai.yaml name", bool(re.search(r'^name:\s*project-counsel', codex, re.M)))
+ok("openai.yaml name", bool(re.search(r'^name:\s*councilprime', codex, re.M)))
 ok("openai.yaml allow_implicit_invocation true", "allow_implicit_invocation: true" in codex)
 ok("openai.yaml has description", "description:" in codex)
 
@@ -88,14 +88,14 @@ except Exception as exc:  # noqa: BLE001
 try:
     pkg = json.loads(read("package.json"))
     ok("package.json valid JSON", True)
-    ok("package name", pkg.get("name") == "project-counsel")
-    ok("package bin entry", "project-counsel" in pkg.get("bin", {}))
+    ok("package name", pkg.get("name") == "councilprime")
+    ok("package bin entry", "councilprime" in pkg.get("bin", {}))
     ok("package files whitelist", isinstance(pkg.get("files"), list) and "install/" in pkg["files"])
     ok("package zero runtime deps", not pkg.get("dependencies"))
     ok("package node engine", int(pkg.get("engines", {}).get("node", "0").split(">=")[-1]) >= 18)
 except Exception as exc:  # noqa: BLE001
     ok("package.json valid JSON", False, str(exc))
-binjs = read("bin/project-counsel.js")
+binjs = read("bin/councilprime.js")
 ok("bin has node shebang", binjs.startswith("#!/usr/bin/env node"))
 ok("bin wraps both installers", "install.ps1" in binjs and "install.sh" in binjs)
 ok("bin maps CLI flags", "--companions" in binjs and "-Companions" in binjs)
@@ -143,7 +143,7 @@ ok("uninstall.ps1 resolves home from USERPROFILE/HOME",
 ok("PowerShell scripts use OS path-joining helper",
    "function P {" in inst_ps and "function P {" in uninst_ps)
 ok("PowerShell scripts avoid literal backslash skill paths",
-   "\\skills\\project-counsel" not in inst_ps and "\\skills\\project-counsel" not in uninst_ps)
+   "\\skills\\councilprime" not in inst_ps and "\\skills\\councilprime" not in uninst_ps)
 ok("bash scripts detect Windows command shims", "has_cmd" in inst_sh and "Windows_NT" in inst_sh)
 ok("bash agent detection ignores shell builtins", "type -P" in inst_sh)
 ok("PowerShell agent detection uses applications only",
@@ -159,16 +159,16 @@ ok("VERSION matches package.json version", bool(ver) and ver == pkg_ver, f"{ver}
 ok("CHANGELOG has heading for VERSION", f"## {ver}" in read("CHANGELOG.md"))
 ok("install.sh reads VERSION file", '"$SRC/VERSION"' in inst_sh)
 ok("install.ps1 reads VERSION file", "'VERSION'" in inst_ps)
-ok("install.sh writes manifest", ".pc-manifest.json" in inst_sh and "write_manifest" in inst_sh)
-ok("install.ps1 writes manifest", ".pc-manifest.json" in inst_ps and "Write-Manifest" in inst_ps)
+ok("install.sh writes manifest", ".cp-manifest.json" in inst_sh and "write_manifest" in inst_sh)
+ok("install.ps1 writes manifest", ".cp-manifest.json" in inst_ps and "Write-Manifest" in inst_ps)
 ok("install.sh prunes backups", "prune_backups" in inst_sh)
 ok("install.ps1 prunes backups", "Remove-OldBackups" in inst_ps)
-ok("backups stored outside skill dirs", ".project-counsel" in inst_sh and ".project-counsel" in inst_ps)
-ok("no sibling .pc-bak backups", ".pc-bak." not in inst_sh and ".pc-bak." not in inst_ps)
+ok("backups stored outside skill dirs", ".councilprime" in inst_sh and ".councilprime" in inst_ps)
+ok("no sibling .cp-bak backups", ".cp-bak." not in inst_sh and ".cp-bak." not in inst_ps)
 ok("install.sh status/check-update implemented", "manifest_version" in inst_sh and "latest_version" in inst_sh)
 ok("install.ps1 status/check-update implemented", "Get-ManifestVersion" in inst_ps and "Get-LatestVersion" in inst_ps)
-ok("install.sh rollback implemented", "ROLLBACK" in inst_sh and "pc-rollback-tmp" in inst_sh)
-ok("install.ps1 rollback implemented", "$Rollback" in inst_ps and "pc-rollback-tmp" in inst_ps)
+ok("install.sh rollback implemented", "ROLLBACK" in inst_sh and "cp-rollback-tmp" in inst_sh)
+ok("install.ps1 rollback implemented", "$Rollback" in inst_ps and "cp-rollback-tmp" in inst_ps)
 ok("install.sh refuses non-PC dirs on update", "Refusing to replace unrecognized" in inst_sh)
 ok("install.ps1 refuses non-PC dirs on update", "Refusing to replace unrecognized" in inst_ps)
 ok("installers agree on windsurf global path",
@@ -176,10 +176,10 @@ ok("installers agree on windsurf global path",
 ok("bin maps update flags", all(x in binjs for x in ["-Status", "-CheckUpdate", "-Rollback", "-Offline"]))
 ok("bin has no pnpm example", "pnpm" not in binjs.lower())
 readme = read("README.md")
-for tok in ["--status", "--check-update", "--rollback", ".pc-manifest.json", "Updating"]:
+for tok in ["--status", "--check-update", "--rollback", ".cp-manifest.json", "Updating"]:
     ok(f"README documents {tok}", tok in readme)
 inst_doc = read("docs/INSTALLATION.md")
-for tok in ["--status", "--check-update", "--rollback", "--offline", ".pc-manifest.json", "Release flow"]:
+for tok in ["--status", "--check-update", "--rollback", "--offline", ".cp-manifest.json", "Release flow"]:
     ok(f"INSTALLATION.md documents {tok}", tok in inst_doc)
 ok("CHANGELOG documents update system", "--check-update" in read("CHANGELOG.md") and "--rollback" in read("CHANGELOG.md"))
 readme_text = read("README.md")
@@ -204,9 +204,9 @@ ok("agent-support.md lists every named adapter", all(f"`{aid}`" in support_doc f
 ok("install.sh catalog lists every named adapter", all(f'"{aid}|' in inst_sh for aid in adapter_ids))
 ok("install.ps1 catalog lists every named adapter", all(f"id='{aid}'" in inst_ps for aid in adapter_ids))
 ok("uninstall.ps1 resolves generic fallback agents",
-   ".agents" in uninst_ps and ".config" in uninst_ps and "project-counsel" in uninst_ps)
+   ".agents" in uninst_ps and ".config" in uninst_ps and "councilprime" in uninst_ps)
 ok("uninstall.sh resolves generic fallback agents",
-   ".agents" in uninst_sh and ".config" in uninst_sh and "project-counsel" in uninst_sh)
+   ".agents" in uninst_sh and ".config" in uninst_sh and "councilprime" in uninst_sh)
 ok("bin maps --dest for all shells", "'--dest': '-Dest'" in binjs and "'--dest'" in binjs)
 ok("install.sh accepts any simple CLI agent id",
    "a-z0-9._-" in inst_sh and "is_catalog_agent" in inst_sh)
@@ -221,8 +221,18 @@ ok("install.sh --dest yields a single target",
 ok("install.ps1 -Dest yields a single target",
    "if($Dest){" in inst_ps and "overrides every computed destination" in inst_ps)
 ok("installers guard replacements with frontmatter check",
-   "is_project_counsel_dir" in inst_sh and "IsProjectCounselDir" in inst_ps
-   and "is_project_counsel_dir" in uninst_sh and "IsProjectCounselDir" in uninst_ps)
+   "is_councilprime_dir" in inst_sh and "IsCouncilPrimeDir" in inst_ps
+   and "is_councilprime_dir" in uninst_sh and "IsCouncilPrimeDir" in uninst_ps)
+ok("guards accept legacy project-counsel frontmatter",
+   "(councilprime|project-counsel)" in inst_sh and "(councilprime|project-counsel)" in inst_ps
+   and "(councilprime|project-counsel)" in uninst_sh and "(councilprime|project-counsel)" in uninst_ps)
+ok("installers read legacy .pc-manifest.json",
+   ".pc-manifest.json" in inst_sh and ".pc-manifest.json" in inst_ps)
+ok("status and uninstall discover legacy project-counsel dirs",
+   uninst_sh.count("project-counsel") >= 6 and uninst_ps.count("project-counsel") >= 6
+   and "legacy_sibling" in inst_sh and "LegacySibling" in inst_ps)
+ok("README and INSTALLATION document legacy cleanup",
+   "legacy" in readme_text.lower() and "legacy" in inst_doc.lower())
 for doc_name, doc_text in [("README.md", read("README.md")),
                            ("INSTALLATION.md", read("docs/INSTALLATION.md")),
                            ("generic adapter", read("adapters/generic.md")),
@@ -262,6 +272,7 @@ ok("CI runs PowerShell 7 installer smoke on Unix", "PowerShell 7 installer smoke
 ok("CI checks PowerShell syntax on all OSes",
    "PowerShell 7 syntax" in ci and "Windows PowerShell 5.1 syntax" in ci)
 ok("CI smoke tests generic fallback agent", "my-custom-agent" in ci)
+ok("CI smoke tests legacy project-counsel cleanup", "project-counsel" in ci and ".pc-manifest.json" in ci)
 ok("CI uses least-privilege permissions", "permissions:" in ci and "contents: read" in ci)
 matrix_doc = read("docs/compatibility-matrix.md")
 for tok in ["Windows", "macOS", "Linux", "PowerShell 7", "unverified", "ubuntu-latest", "macos-15", "windows-latest"]:
@@ -275,7 +286,7 @@ ok("README links contributing and security docs",
    "CONTRIBUTING.md" in readme_text and "SECURITY.md" in readme_text)
 gitignore = read(".gitignore")
 for pat in ["node_modules/", "*.tgz", ".env", "__pycache__/", ".DS_Store",
-            "*.pc-bak.*", ".opencode/", ".agents/", ".github/skills/"]:
+            "*.cp-bak.*", ".opencode/", ".agents/", ".github/skills/"]:
     ok(f".gitignore covers {pat}", pat in gitignore)
 
 # 13. README visuals (banner + custom badges)
@@ -317,7 +328,9 @@ for b in dynamic_badges:
 ok("README uses custom dynamic badges from main",
    all(f"badges/{b}" in readme_all for b in dynamic_badges))
 ok("README has no badge URLs on another branch",
-   "project-counsel/badges/" not in readme_all)
+   "councilprime/badges/" not in readme_all)
+ok("README uses renamed repository URLs",
+   "Beso1227/councilprime" in readme_all and "Beso1227/project-counsel" not in readme_all)
 ok("README has no third-party shields.io images", "img.shields.io" not in readme_all)
 render_script = ROOT / ".github" / "scripts" / "render_badges.py"
 ok("dynamic badge renderer exists", render_script.is_file())

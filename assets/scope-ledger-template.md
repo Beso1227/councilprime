@@ -1,6 +1,6 @@
 # Scope Ledger
 
-Audit ID: `PC-A-###`   Date: ______   Project: ______
+Audit ID: `CP-A-###`   Date: ______   Project: ______
 
 ## Requested dimensions
 - [ ] ...

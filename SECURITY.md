@@ -16,7 +16,7 @@ through GitHub.
 
 Please include:
 
-- affected Project Counsel version and installation scope;
+- affected CouncilPrime version and installation scope;
 - affected agent/host and version, if relevant;
 - reproduction steps and impact;
 - any relevant logs or output, with secrets removed.
@@ -26,7 +26,7 @@ public disclosure.
 
 ## Scope
 
-Project Counsel is a Markdown skill and installer package. It never downloads or
+CouncilPrime is a Markdown skill and installer package. It never downloads or
 executes companion code during installation. Vulnerabilities in companion
 projects (Cloudflare Security Audit, Plannotator) belong to their own
 maintainers.
