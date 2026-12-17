@@ -257,14 +257,14 @@ for f in [".gitattributes", ".editorconfig", ".github/workflows/ci.yml",
 ci = read(".github/workflows/ci.yml")
 ok("CI runs verifier and installer smoke", "tests/verify.py" in ci and "--rollback" in ci)
 ok("CI matrix covers Linux, Windows, and macOS",
-   "ubuntu-latest" in ci and "windows-latest" in ci and "macos-latest" in ci)
+   "ubuntu-latest" in ci and "windows-latest" in ci and "macos-15" in ci)
 ok("CI runs PowerShell 7 installer smoke on Unix", "PowerShell 7 installer smoke" in ci)
 ok("CI checks PowerShell syntax on all OSes",
    "PowerShell 7 syntax" in ci and "Windows PowerShell 5.1 syntax" in ci)
 ok("CI smoke tests generic fallback agent", "my-custom-agent" in ci)
 ok("CI uses least-privilege permissions", "permissions:" in ci and "contents: read" in ci)
 matrix_doc = read("docs/compatibility-matrix.md")
-for tok in ["Windows", "macOS", "Linux", "PowerShell 7", "unverified", "ubuntu-latest", "macos-latest", "windows-latest"]:
+for tok in ["Windows", "macOS", "Linux", "PowerShell 7", "unverified", "ubuntu-latest", "macos-15", "windows-latest"]:
     ok(f"compatibility-matrix covers platform token '{tok}'", tok in matrix_doc)
 for tok in ["Platforms and shells", "Windows", "macOS", "Linux", "pwsh", "Git Bash", "WSL", "USERPROFILE"]:
     ok(f"INSTALLATION.md covers platform token '{tok}'", tok in inst_doc)

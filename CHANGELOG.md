@@ -20,7 +20,7 @@ All notable changes to Project Counsel are documented here.
   install, update, status, rollback, and uninstall. Destructive operations
   refuse to replace or remove directories whose `SKILL.md` is not Project
   Counsel's.
-- CI now runs installer smoke tests on `ubuntu-latest`, `macos-latest`, and
+- CI now runs installer smoke tests on `ubuntu-latest`, `macos-15`, and
   `windows-latest`, PowerShell 7 installer smoke on Linux/macOS, and PowerShell
   syntax checks on all three OSes.
 - README badges now show a small neon label icon (robot, globe, terminal,

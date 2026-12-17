@@ -59,10 +59,10 @@ Full policy and rationale: [`docs/agent-support.md`](agent-support.md).
   the installers build paths with the host separator and resolve the home
   directory from `USERPROFILE` (Windows) or `HOME` (macOS/Linux).
 
-Automated installer smoke tests run in CI on `ubuntu-latest`, `macos-latest`,
-and `windows-latest`, plus PowerShell 7 installer smoke on Linux/macOS. Host
-agent activation remains **unverified** (see the table above); OS installer
-support does not imply a specific agent runtime was tested.
+Automated installer smoke tests run in CI on `ubuntu-latest`, `macos-15`, and
+`windows-latest`, plus PowerShell 7 installer smoke on Linux/macOS. Host agent
+activation remains **unverified** (see the table above); OS installer support
+does not imply a specific agent runtime was tested.
 
 ## Legend
 - **Verified** — tested on a stated host/version; record version and date.
