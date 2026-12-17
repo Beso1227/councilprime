@@ -1,18 +1,69 @@
 # Environment/harness runtime artifacts (not part of the product)
 .github/modernize/.runtime/
 
-# OS / editor noise
+# Dependencies and package artifacts
+node_modules/
+*.tgz
+npm-debug.log*
+.npm/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# OS noise
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100/
+.Trashes/
 Thumbs.db
-*.swp
-*~
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Editors / IDEs
 .idea/
 .vscode/
+*.swp
+*.swo
+*~
+*.code-workspace
+.history/
 
 # Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+env/
 
-# Logs and local state
+# Logs, caches, temp files
 *.log
+*.tmp
+.cache/
+tmp/
 .pc-state/
+
+# Project Counsel installer artifacts and local test installs
+*.pc-bak.*
+.pc-manifest.json
+.opencode/
+.codex/
+.claude/
+.cursor/
+.windsurf/
+.gemini/
+.cline/
+.roo/
+.agents/
+.github/skills/

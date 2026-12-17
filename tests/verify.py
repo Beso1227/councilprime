@@ -210,6 +210,10 @@ ok("package has author and repository metadata",
    "author" in pkg_obj and "repository" in pkg_obj and "bugs" in pkg_obj)
 ok("README links contributing and security docs",
    "CONTRIBUTING.md" in readme_text and "SECURITY.md" in readme_text)
+gitignore = read(".gitignore")
+for pat in ["node_modules/", "*.tgz", ".env", "__pycache__/", ".DS_Store",
+            "*.pc-bak.*", ".opencode/", ".agents/", ".github/skills/"]:
+    ok(f".gitignore covers {pat}", pat in gitignore)
 
 # 12. MIT license (free for all)
 lic = read("LICENSE")
