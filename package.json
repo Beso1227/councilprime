@@ -1,7 +1,8 @@
 {
   "name": "project-counsel",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Universal AI engineering review board and whole-product auditor. Installs the Project Counsel skill into supported coding agents.",
+  "author": "Basem Hany (https://github.com/Beso1227)",
   "bin": {
     "project-counsel": "bin/project-counsel.js"
   },

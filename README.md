@@ -10,7 +10,7 @@ engineering maturity honestly, detects outdated technology, plans improvements,
 waits for explicit authorization, implements approved work, and proves the
 result with a re-audit.
 
-> **Status - v1.1.0**
+> **Status - v1.1.1**
 > Source: [github.com/Beso1227/project-counsel](https://github.com/Beso1227/project-counsel)
 > (private during development). Install method: `npx`. The npm package is built
 > and ready but **not yet published** — until publication, use `npx .` from a
@@ -295,6 +295,13 @@ not mean host discovery was tested — see the honesty note there.
 - No fabricated files, vulnerabilities, versions, rankings, metrics, or tests.
 - Companion support and implicit invocation vary by host and version; the
   compatibility matrix is authoritative and records unverified states honestly.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and release
+checklist, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations,
+and [SECURITY.md](SECURITY.md) for private vulnerability reporting. Issues and
+feature requests use the templates under `.github/ISSUE_TEMPLATE/`.
 
 ## License
 

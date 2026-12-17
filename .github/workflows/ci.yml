@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Static verification
+        run: python tests/verify.py
+
+      - name: CLI syntax and version
+        run: |
+          node --check bin/project-counsel.js
+          node bin/project-counsel.js --version
+
+      - name: Package dry run
+        run: npm pack --dry-run
+
+      - name: Bash syntax
+        if: runner.os != 'Windows'
+        run: bash -n install/install.sh install/uninstall.sh
+
+      - name: PowerShell syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null
+          foreach ($f in @('install/install.ps1', 'install/uninstall.ps1')) {
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+            }
+          }
+
+  install-smoke:
+    name: Installer smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install, status, update, rollback, uninstall (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          tmp="$(mktemp -d)"
+          export HOME="$tmp/home"
+          mkdir -p "$HOME" "$tmp/proj"
+          node bin/project-counsel.js --local --agent opencode --companions none --yes --project "$tmp/proj"
+          test -f "$tmp/proj/.opencode/skills/project-counsel/SKILL.md"
+          test -f "$tmp/proj/.opencode/skills/project-counsel/.pc-manifest.json"
+          node bin/project-counsel.js --status --local --offline --project "$tmp/proj"
+          node bin/project-counsel.js --update --local --agent opencode --companions none --yes --project "$tmp/proj"
+          node bin/project-counsel.js --rollback --local --agent opencode --yes --project "$tmp/proj"
+          node bin/project-counsel.js --uninstall --local --agent opencode --yes --project "$tmp/proj"
+          test ! -e "$tmp/proj/.opencode/skills/project-counsel"
+
+      - name: Install, status, update, rollback, uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP 'pc-smoke'
+          New-Item -ItemType Directory -Force -Path (Join-Path $tmp 'home'), (Join-Path $tmp 'proj') | Out-Null
+          $env:USERPROFILE = Join-Path $tmp 'home'
+          $proj = Join-Path $tmp 'proj'
+          node bin/project-counsel.js --local --agent opencode --companions none --yes --project $proj
+          if (-not (Test-Path (Join-Path $proj '.opencode\skills\project-counsel\SKILL.md'))) { exit 1 }
+          if (-not (Test-Path (Join-Path $proj '.opencode\skills\project-counsel\.pc-manifest.json'))) { exit 1 }
+          node bin/project-counsel.js --status --local --offline --project $proj
+          node bin/project-counsel.js --update --local --agent opencode --companions none --yes --project $proj
+          node bin/project-counsel.js --rollback --local --agent opencode --yes --project $proj
+          node bin/project-counsel.js --uninstall --local --agent opencode --yes --project $proj
+          if (Test-Path (Join-Path $proj '.opencode\skills\project-counsel')) { exit 1 }

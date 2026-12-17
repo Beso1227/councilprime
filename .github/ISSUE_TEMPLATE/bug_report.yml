@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a problem with installation, invocation, or skill behavior.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Do not include secrets, tokens, or private source code.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact command or prompt and the observed behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version
+      placeholder: "OpenCode 1.x, Codex, Claude Code, ..."
+    validations:
+      required: true
+  - type: input
+    id: skill-version
+    attributes:
+      label: Project Counsel version
+      description: Output of `npx project-counsel --version` or `node bin/project-counsel.js --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: install-scope
+    attributes:
+      label: Install scope
+      options:
+        - Project-local
+        - Global
+        - Both
+        - Not installed yet
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or output
+      render: text
+    validations:
+      required: false

@@ -2,6 +2,15 @@
 
 All notable changes to Project Counsel are documented here.
 
+## 1.1.1
+
+- Repository polish: GitHub Actions CI (static verification, CLI checks,
+  package dry run, and installer smoke tests on Linux/Windows), Dependabot for
+  GitHub Actions and npm, issue and pull-request templates, `SECURITY.md`,
+  `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `.gitattributes`, and `.editorconfig`.
+- LICENSE copyright holder clarified as Basem Hany (Beso1227); package author
+  metadata added.
+
 ## 1.1.0
 
 - Explicit update system: per-install `.pc-manifest.json`, `--status`,

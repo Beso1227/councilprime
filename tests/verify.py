@@ -193,6 +193,25 @@ opencode_adapter = read("adapters/opencode.md")
 ok("OpenCode adapter covers multi-select question UI",
    "multiple: true" in opencode_adapter and "question" in opencode_adapter.lower())
 
+# 11. Repository hygiene and community files
+for f in [".gitattributes", ".editorconfig", ".github/workflows/ci.yml",
+          ".github/dependabot.yml", ".github/PULL_REQUEST_TEMPLATE.md",
+          ".github/ISSUE_TEMPLATE/bug_report.yml",
+          ".github/ISSUE_TEMPLATE/feature_request.yml",
+          ".github/ISSUE_TEMPLATE/config.yml",
+          "SECURITY.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md"]:
+    ok(f"repo file present: {f}", (ROOT / f).is_file())
+ci = read(".github/workflows/ci.yml")
+ok("CI runs verifier and installer smoke", "tests/verify.py" in ci and "--rollback" in ci)
+ok("CI matrix covers Linux and Windows", "ubuntu-latest" in ci and "windows-latest" in ci)
+ok("CI uses least-privilege permissions", "permissions:" in ci and "contents: read" in ci)
+ok("LICENSE names the owner", "Basem Hany" in read("LICENSE"))
+pkg_obj = json.loads(read("package.json"))
+ok("package has author and repository metadata",
+   "author" in pkg_obj and "repository" in pkg_obj and "bugs" in pkg_obj)
+ok("README links contributing and security docs",
+   "CONTRIBUTING.md" in readme_text and "SECURITY.md" in readme_text)
+
 print(f"PASS: {len(PASS)}   FAIL: {len(FAIL)}")
 for f in FAIL:
     print("  FAIL:", f)
