@@ -17,6 +17,20 @@ Verify the `skill` permission is allowed. If it is denied or requires approval,
 explain the limitation and request permission — never silently override the
 user's security policy. Preserve existing permission configuration.
 
+## Scope selector UI
+OpenCode's `question` tool supports multiple questions per call and multi-select
+via `multiple: true`. Use it for the selector in `assets/audit-selector.md`:
+- Ask the 2-option mode question first (Full Project Audit vs Select Specific
+  Audit Areas).
+- If specific areas are chosen, ask the 8 categories in ONE question with
+  `multiple: true`, short labels, and detail in option descriptions, so the
+  user can select several categories and press Next once.
+- Ask fine-tune subarea questions only if the user opts in; one multi-select
+  question per selected category.
+- Never pass the full subarea catalog to `question`, and never use single-choice
+  questions for multi-select scope. If `question` is unavailable or denied, use
+  the compact numbered text menu in `assets/audit-selector.md`.
+
 ## Installation
 - Project-local: the agent's documented project-level skills directory.
 - Global: the documented global skills directory.

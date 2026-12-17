@@ -177,6 +177,16 @@ ok("selector has full audit option", "FULL PROJECT AUDIT" in sel)
 ok("selector has specific areas option", "SELECT SPECIFIC AUDIT AREAS" in sel)
 for cat in ["Product & Business", "UI & UX", "Engineering", "Platforms", "Infrastructure", "SEO & Growth", "Maintenance & Updates", "Other"]:
     ok(f"selector has category {cat}", cat in sel)
+ok("selector supports multi-select", "multiple: true" in sel and "multi-select" in sel.lower())
+ok("selector is compact (no full subarea dump)", "[ ] Technical SEO" not in sel and "[ ] Outdated dependencies" not in sel)
+ok("selector has compact text fallback", "Compact text fallback" in sel)
+ok("selector has optional fine-tune step", "Fine-tune" in sel)
+sel_ref = read("references/audit-selection.md")
+ok("audit-selection forbids giant checklist", "never dump" in sel_ref.lower())
+ok("audit-selection covers fine-tune", "fine-tune" in sel_ref.lower())
+opencode_adapter = read("adapters/opencode.md")
+ok("OpenCode adapter covers multi-select question UI",
+   "multiple: true" in opencode_adapter and "question" in opencode_adapter.lower())
 
 print(f"PASS: {len(PASS)}   FAIL: {len(FAIL)}")
 for f in FAIL:

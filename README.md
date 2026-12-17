@@ -29,9 +29,11 @@ result with a re-audit.
   skill model-invoked on hosts supporting implicit activation. See
   [Automatic invocation](#automatic-invocation) and the
   [compatibility matrix](docs/compatibility-matrix.md).
-- **User-controlled scope** — every new audit opens the predefined selector.
-  Full Project Audit is an option, never the default. Excluded areas are never
-  scored as zero. A Scope Ledger tracks exactly what was requested.
+- **User-controlled scope** — every new audit opens the predefined compact
+  selector: Full Project Audit vs specific areas, then one multi-select of the
+  eight categories (optional subarea fine-tune). Full Project Audit is an
+  option, never the default. Excluded areas are never scored as zero. A Scope
+  Ledger tracks exactly what was requested.
 - **Whole-product review** — product, UI/UX, frontend, backend, databases, APIs,
   security, infrastructure, performance, docs, privacy, licensing, discoverability.
 - **Discoverability** — SEO, AEO, GEO, voice/AI-agent discoverability, ASO, CRO,

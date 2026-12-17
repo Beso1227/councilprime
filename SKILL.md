@@ -70,14 +70,17 @@ reference, and companion points back to it.
    implementation request follows the implementation workflow — do not convert
    it into an audit.
 2. **If an audit/assessment is initiated and scope is unspecified**, present
-   the selector in `assets/audit-selector.md`: Option 1 Full Project Audit, or
-   Option 2 specific areas grouped as Product & Business, UI & UX, Engineering,
-   Platforms, Infrastructure, SEO & Growth, Maintenance & Updates, Other. Show
-   the count of selected areas; support multi-select, select-category, clear,
-   back, and confirm. Wait for confirmation before investigating. Record the
-   result in a Scope Ledger (`assets/scope-ledger-template.md`): requested
-   dimensions, supporting dependencies, exclusions, unavailable tools,
-   approved additions.
+   the compact staged selector in `assets/audit-selector.md`: first Full
+   Project Audit vs Select Specific Audit Areas, then a multi-select of the
+   eight categories (Product & Business, UI & UX, Engineering, Platforms,
+   Infrastructure, SEO & Growth, Maintenance & Updates, Other), with optional
+   subarea fine-tuning only if requested. Use the host's multi-select question
+   control (`multiple: true` where supported) and never dump the full subarea
+   catalog into one question or a chain of single-choice questions. Echo the
+   selected categories/count and wait for confirmation before investigating.
+   Record the result in a Scope Ledger (`assets/scope-ledger-template.md`):
+   requested dimensions, supporting dependencies, exclusions, unavailable
+   tools, approved additions.
 3. **Discover the project.** Map the repository, stack, manifests, entry
    points, tests, CI/CD, docs, and runtime. Classify the project type
    dynamically. Do not assume web technologies.

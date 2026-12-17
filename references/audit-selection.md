@@ -5,14 +5,32 @@ Full Project Audit is never automatic.
 
 ## Required interface
 
-Present exactly two top-level options (see `assets/audit-selector.md`):
+Present the selector from `assets/audit-selector.md` as a compact staged flow:
 
-- **Option 1 — Full Project Audit.** Every applicable dimension of the
-  discovered product, with new dimensions introduced as discovered.
-- **Option 2 — Select Specific Audit Areas.** A categorized multi-select
-  checklist.
+1. **Mode (2 options):** Full Project Audit or Select Specific Audit Areas.
+2. **Categories (8, multi-select):** Product & Business, UI & UX, Engineering,
+   Platforms, Infrastructure, SEO & Growth, Maintenance & Updates, Other.
+3. **Optional fine-tune:** only when the user asks, select individual
+   subcategories per selected category from the catalog below.
+
+### Rendering rules
+
+- Use the host's multi-select question control where available (`multiple: true`
+  in OpenCode's `question` tool) so the user selects several categories and
+  confirms once. Never encode multi-select as a chain of single-choice
+  questions.
+- Never dump the full subcategory catalog into one question or one giant table.
+  Show the compact category menu; expand subcategories only on fine-tune.
+- If the host only supports single-choice questions or has no question tool,
+  use the compact text fallback in `assets/audit-selector.md` and accept
+  comma-separated numbers such as `3,7`.
+- Keep option labels short; put detail in descriptions.
+- Echo the selected categories and count, ask for confirmation, and do not
+  begin investigation until the user confirms.
 
 ## Categories and subcategories
+
+Catalog for fine-tuning and Scope Ledger mapping (not shown all at once):
 
 - **Product & Business:** product functionality, business logic, feature
   completeness, user workflows, product readiness.
@@ -36,11 +54,12 @@ Present exactly two top-level options (see `assets/audit-selector.md`):
 
 ## Behavior
 
-- Support multiple selections, select-entire-category, individual
-  subcategories, clear, back, and confirm.
-- Display the number of selected areas.
-- Use native multi-select controls where the host supports them; otherwise a
-  numbered conversational menu.
+- Support multiple selections at category level; support select-entire-category,
+  individual subcategories via fine-tune, clear/back where the host allows, and
+  confirm.
+- Display the number of selected categories/areas.
+- Use native multi-select controls where the host supports them; otherwise the
+  compact numbered text menu.
 - Never require typing a custom scope. An optional custom objective may be
   offered but is never mandatory.
 - Do not begin investigation until the user confirms.

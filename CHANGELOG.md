@@ -13,7 +13,9 @@ Initial complete release.
 - 9 thin agent adapters (OpenCode, Codex, Claude Code, Cursor, Windsurf,
   Gemini CLI, GitHub Copilot, Cline, Roo Code).
 - Independent companion adapters for Cloudflare Security Audit and Plannotator.
-- User-controlled audit selector and ledgers/report/plan/finding templates.
+- User-controlled audit selector and ledgers/report/plan/finding templates:
+  compact staged flow (mode -> 8-category multi-select -> optional fine-tune)
+  with a short text fallback instead of a giant single-choice checklist.
 - Safe cross-platform installers/uninstallers (bash + PowerShell) with review,
   backups, non-interactive flags, and official companion guidance.
 - Explicit update system: per-install `.pc-manifest.json`, `--status`,
