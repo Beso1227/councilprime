@@ -2,6 +2,23 @@
 
 All notable changes to Project Counsel are documented here.
 
+## 1.1.0
+
+- Explicit update system: per-install `.pc-manifest.json`, `--status`,
+  `--check-update` (exit 10 when an update is available), `--rollback`,
+  `--offline` registry skip, backup pruning (last 3 kept), and update/release
+  docs. Installed skills are static snapshots and never self-update in the
+  background. Backups live in `~/.project-counsel/backups/`, outside agent
+  skill directories, so hosts cannot discover them as duplicate skills.
+- Compact staged audit selector: mode -> 8-category multi-select (OpenCode
+  `question` with `multiple: true`) -> optional subarea fine-tune, with a short
+  text fallback instead of a giant single-choice checklist.
+- OpenCode adapter documents multi-select question usage for the selector.
+- README full workflow diagram (Mermaid) covering selector, stages, gates,
+  companions, and updates.
+- Installers read `VERSION`; verifier enforces version consistency across
+  `VERSION`, `package.json`, and `CHANGELOG.md`.
+
 ## 1.0.0
 
 Initial complete release.
@@ -13,17 +30,9 @@ Initial complete release.
 - 9 thin agent adapters (OpenCode, Codex, Claude Code, Cursor, Windsurf,
   Gemini CLI, GitHub Copilot, Cline, Roo Code).
 - Independent companion adapters for Cloudflare Security Audit and Plannotator.
-- User-controlled audit selector and ledgers/report/plan/finding templates:
-  compact staged flow (mode -> 8-category multi-select -> optional fine-tune)
-  with a short text fallback instead of a giant single-choice checklist.
+- User-controlled audit selector and ledgers/report/plan/finding templates.
 - Safe cross-platform installers/uninstallers (bash + PowerShell) with review,
   backups, non-interactive flags, and official companion guidance.
-- Explicit update system: per-install `.pc-manifest.json`, `--status`,
-  `--check-update` (exit 10 when an update is available), `--rollback`,
-  backup pruning (last 3 kept), `--offline` registry skip, and update docs.
-  Installed skills are static snapshots and never self-update in the background.
-  Backups live in `~/.project-counsel/backups/`, outside agent skill
-  directories, so hosts cannot discover them as duplicate skills.
 - Static verifier and representative invocation prompts; honest compatibility
   matrix marking host activation as unverified until tested.
 - README, installation guide, architecture, LICENSE, version.

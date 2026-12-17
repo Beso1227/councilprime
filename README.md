@@ -10,7 +10,7 @@ engineering maturity honestly, detects outdated technology, plans improvements,
 waits for explicit authorization, implements approved work, and proves the
 result with a re-audit.
 
-> **Status — v1.0.0**
+> **Status - v1.1.0**
 > Source: [github.com/Beso1227/project-counsel](https://github.com/Beso1227/project-counsel)
 > (private during development). Install method: `npx`. The npm package is built
 > and ready but **not yet published** — until publication, use `npx .` from a
