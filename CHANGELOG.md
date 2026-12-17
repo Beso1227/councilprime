@@ -16,6 +16,12 @@ Initial complete release.
 - User-controlled audit selector and ledgers/report/plan/finding templates.
 - Safe cross-platform installers/uninstallers (bash + PowerShell) with review,
   backups, non-interactive flags, and official companion guidance.
+- Explicit update system: per-install `.pc-manifest.json`, `--status`,
+  `--check-update` (exit 10 when an update is available), `--rollback`,
+  backup pruning (last 3 kept), `--offline` registry skip, and update docs.
+  Installed skills are static snapshots and never self-update in the background.
+  Backups live in `~/.project-counsel/backups/`, outside agent skill
+  directories, so hosts cannot discover them as duplicate skills.
 - Static verifier and representative invocation prompts; honest compatibility
   matrix marking host activation as unverified until tested.
 - README, installation guide, architecture, LICENSE, version.

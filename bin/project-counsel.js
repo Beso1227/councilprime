@@ -27,16 +27,22 @@ Options (all optional; missing values are asked interactively):
   --project PATH       Project directory for local installs (default: cwd)
   --companions LIST    plannotator | cloudflare | both | none | existing
   --yes                Non-interactive: accept detected defaults
-  --update             Back up, then reinstall (safe update)
+  --update             Back up, then reinstall (keeps the last 3 backups)
+  --status             Show installed versions/paths and latest published
+  --check-update       Compare installed vs latest (exit 10 if update available)
+  --rollback           Restore the most recent backup for selected agent(s)
+  --offline            With --status: skip the npm registry version check
   --uninstall          Remove Project Counsel-owned installation files
   --help               Show this help
-  --version            Show the installed version
+  --version            Show the CLI package version
 
 Examples:
   npx project-counsel --local --agent opencode --companions none --yes
   npx project-counsel --global --all --companions both --yes
-  pnpm dlx project-counsel --local --agent codex --yes
+  npx project-counsel --status
+  npx project-counsel --check-update
   npx project-counsel@latest --update --yes
+  npx project-counsel --rollback --global --agent opencode --yes
 
 Companions are optional and use their own official integrations; this
 installer never downloads or executes companion code silently.
@@ -61,6 +67,10 @@ const FLAG_MAP = {
   '--companions': '-Companions',
   '--yes': '-Yes',
   '--update': '-Update',
+  '--status': '-Status',
+  '--check-update': '-CheckUpdate',
+  '--rollback': '-Rollback',
+  '--offline': '-Offline',
   '--uninstall': '-Uninstall'
 };
 const VALUE_FLAGS = new Set(['--agent', '--project', '--companions']);

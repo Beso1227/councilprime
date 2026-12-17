@@ -116,9 +116,11 @@ for token in ["plannotator.ai", "docs.plannotator.ai", "Markdown", "Do not silen
 # 8. Installer flags present
 inst_sh = read("install/install.sh")
 inst_ps = read("install/install.ps1")
-for flag in ["--local", "--global", "--agent", "--all", "--project", "--companions", "--help", "--update", "--uninstall"]:
+for flag in ["--local", "--global", "--agent", "--all", "--project", "--companions", "--help", "--update", "--uninstall",
+             "--status", "--check-update", "--rollback", "--offline"]:
     ok(f"install.sh supports {flag}", flag in inst_sh)
-for flag in ["-Local", "-Global", "-Agent", "-All", "-Project", "-Companions", "-Help", "-Update", "-Uninstall"]:
+for flag in ["-Local", "-Global", "-Agent", "-All", "-Project", "-Companions", "-Help", "-Update", "-Uninstall",
+             "-Status", "-CheckUpdate", "-Rollback", "-Offline"]:
     ok(f"install.ps1 supports {flag}", flag in inst_ps)
 ok("install.sh has review step", "REVIEW" in inst_sh)
 ok("install.sh detects existing companions",
@@ -128,6 +130,36 @@ ok("install.ps1 detects existing companions",
 ok("CLI documents existing companion option", "existing" in binjs)
 ok("README documents existing companion option", "existing" in read("README.md"))
 ok("uninstallers refuse unknown dirs", "Refusing to remove unrecognized" in read("install/uninstall.sh") or "Refusing" in read("install/uninstall.ps1"))
+
+# 8b. Update system
+ver = read("VERSION").strip()
+pkg_ver = json.loads(read("package.json")).get("version")
+ok("VERSION matches package.json version", bool(ver) and ver == pkg_ver, f"{ver} != {pkg_ver}")
+ok("CHANGELOG has heading for VERSION", f"## {ver}" in read("CHANGELOG.md"))
+ok("install.sh reads VERSION file", '"$SRC/VERSION"' in inst_sh)
+ok("install.ps1 reads VERSION file", "'VERSION'" in inst_ps)
+ok("install.sh writes manifest", ".pc-manifest.json" in inst_sh and "write_manifest" in inst_sh)
+ok("install.ps1 writes manifest", ".pc-manifest.json" in inst_ps and "Write-Manifest" in inst_ps)
+ok("install.sh prunes backups", "prune_backups" in inst_sh)
+ok("install.ps1 prunes backups", "Remove-OldBackups" in inst_ps)
+ok("backups stored outside skill dirs", ".project-counsel" in inst_sh and ".project-counsel" in inst_ps)
+ok("no sibling .pc-bak backups", ".pc-bak." not in inst_sh and ".pc-bak." not in inst_ps)
+ok("install.sh status/check-update implemented", "manifest_version" in inst_sh and "latest_version" in inst_sh)
+ok("install.ps1 status/check-update implemented", "Get-ManifestVersion" in inst_ps and "Get-LatestVersion" in inst_ps)
+ok("install.sh rollback implemented", "ROLLBACK" in inst_sh and "pc-rollback-tmp" in inst_sh)
+ok("install.ps1 rollback implemented", "$Rollback" in inst_ps and "pc-rollback-tmp" in inst_ps)
+ok("install.sh refuses non-PC dirs on update", "Refusing to replace unrecognized" in inst_sh)
+ok("install.ps1 refuses non-PC dirs on update", "Refusing to replace unrecognized" in inst_ps)
+ok("installers agree on windsurf global path", "$HOME/.windsurf/rules" in inst_sh and ".windsurf\\rules" in inst_ps)
+ok("bin maps update flags", all(x in binjs for x in ["-Status", "-CheckUpdate", "-Rollback", "-Offline"]))
+ok("bin has no pnpm example", "pnpm" not in binjs.lower())
+readme = read("README.md")
+for tok in ["--status", "--check-update", "--rollback", ".pc-manifest.json", "Updating"]:
+    ok(f"README documents {tok}", tok in readme)
+inst_doc = read("docs/INSTALLATION.md")
+for tok in ["--status", "--check-update", "--rollback", "--offline", ".pc-manifest.json", "Release flow"]:
+    ok(f"INSTALLATION.md documents {tok}", tok in inst_doc)
+ok("CHANGELOG documents update system", "--check-update" in read("CHANGELOG.md") and "--rollback" in read("CHANGELOG.md"))
 
 # 9. No divergent methodology: adapters point to canonical SKILL.md
 adapters = sorted((ROOT / "adapters").glob("*.md"))

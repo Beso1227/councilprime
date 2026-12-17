@@ -14,9 +14,9 @@ result with a re-audit.
 > Source: [github.com/Beso1227/project-counsel](https://github.com/Beso1227/project-counsel)
 > (private during development). Install method: `npx`. The npm package is built
 > and ready but **not yet published** — until publication, use `npx .` from a
-> clone. Verification: **155 static checks pass**; host-level automatic
-> activation has not been tested and is recorded as unverified in the
-> [compatibility matrix](docs/compatibility-matrix.md).
+> clone. Verification: **all static checks pass** (`python tests/verify.py`);
+> host-level automatic activation has not been tested and is recorded as
+> unverified in the [compatibility matrix](docs/compatibility-matrix.md).
 
 ## Highlights
 
@@ -148,7 +148,7 @@ npx . --local --agent opencode --companions none --yes
 # After publication:
 npx project-counsel                                # interactive
 npx project-counsel --local --agent opencode --companions none --yes
-npx project-counsel@latest --update --yes          # force the newest version
+npx project-counsel@latest --update --global --agent opencode --yes
 ```
 
 Options (all optional; missing values are asked interactively):
@@ -162,9 +162,13 @@ Options (all optional; missing values are asked interactively):
 | `--project PATH` | Project directory for local installs (default: cwd) |
 | `--companions LIST` | `plannotator`, `cloudflare`, `both`, `none`, `existing` (detect global/local installs and reuse them) |
 | `--yes` | Non-interactive: accept detected defaults |
-| `--update` | Back up, then reinstall (safe update) |
+| `--update` | Back up, then reinstall from the package (keeps the last 3 backups) |
+| `--status` | Show installed copies (version, agent, path) and latest published version |
+| `--check-update` | Compare installed vs latest published; exit `10` if an update is available |
+| `--rollback` | Restore the most recent backup for the selected agent(s) |
+| `--offline` | With `--status`: skip the npm registry version check |
 | `--uninstall` | Remove Project Counsel-owned installation files |
-| `--help`, `--version` | Show help or installed version |
+| `--help`, `--version` | Show help or CLI package version |
 
 Installers preview exact paths, back up on update, require confirmation, and
 never overwrite unrelated config. Companion choices are optional and use each
@@ -174,6 +178,26 @@ silently. Uninstall example:
 ```bash
 npx project-counsel --uninstall --local --agent opencode --yes
 ```
+
+### Updating
+
+Installed copies are static snapshots. Project Counsel never updates itself in
+the background and never modifies the installed skill while it runs. Each
+install writes `.pc-manifest.json` (version, scope, agent, timestamp, origin).
+Reinstalls move the old copy into `~/.project-counsel/backups/<key>/<timestamp>`
+(outside agent skill directories, so hosts never discover backups), copy the
+new version, and keep the 3 most recent backups per install path.
+
+```bash
+npx project-counsel --status                       # installed + latest published
+npx project-counsel --check-update                 # exit 10 if update available
+npx project-counsel@latest --update --global --agent opencode --yes
+npx project-counsel --rollback --global --agent opencode --yes
+```
+
+Companions (Cloudflare Security Audit, Plannotator) are **not** updated by this
+system; update them through their own official mechanisms after reviewing
+upstream changes. Details and release flow: [docs/INSTALLATION.md](docs/INSTALLATION.md#updating).
 
 Details: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
@@ -197,7 +221,7 @@ otherwise; never blocks the workflow and never silently installed. See
 ## Verification
 
 ```bash
-python tests/verify.py          # 155 checks; exit 0 on success
+python tests/verify.py          # static verifier; exit 0 on success
 npm pack --dry-run              # inspect the published file list
 ```
 

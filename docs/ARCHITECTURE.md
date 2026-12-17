@@ -53,5 +53,9 @@ Project Counsel/
   native mechanism + honest verification status. No second trigger list.
 - **Companion independence:** Cloudflare Security Audit and Plannotator are
   never rewritten, silently installed, or auto-updated.
+- **Explicit updates:** installed skills are static snapshots with a
+  `.pc-manifest.json`; updates and rollbacks are user-run (`--status`,
+  `--check-update`, `--update`, `--rollback`), never background or
+  self-modifying.
 - **Safety gates:** read-only Audit, approval-gated Plan, authorized Build,
   proof-based Re-audit. Scope Ledger prevents scoring excluded areas.

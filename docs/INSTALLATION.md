@@ -48,8 +48,8 @@ PowerShell equivalents use `-Local`, `-Global`, `-Agent`, `-All`, `-Project`,
 ## Options
 `--local` / `--global` (scope), `--agent NAME`, `--all`, `--project PATH`,
 `--companions plannotator|cloudflare|both|none|existing` (detect and reuse
-global/local installs), `--yes`, `--update`,
-`--uninstall`, `--help`.
+global/local installs), `--yes`, `--update`, `--status`, `--check-update`,
+`--rollback`, `--offline`, `--uninstall`, `--help`.
 
 Documented-destination agent ids: `opencode`, `codex`, `claude-code`, `cursor`,
 `windsurf`, `gemini-cli`, `github-copilot`, `cline`, `roo-code`.
@@ -61,10 +61,86 @@ Also supported: `aider`, `continue`, `sourcegraph-cody`, `tabnine`, `amazon-q`,
 clearly labeled generic fallback path shown in the review step. Full coverage
 policy: [`docs/agent-support.md`](agent-support.md).
 
-## Update
-Backs up the existing install, then reinstalls the canonical skill. Companions
-update through their own official mechanisms after upstream review. No
-automatic companion updates.
+## Updating
+
+Installed skills are static snapshots. There is no background update check and
+the skill never modifies itself or its host configuration while running.
+Updating is always an explicit user action.
+
+### Version manifest and backups
+
+Every install writes `.pc-manifest.json` inside the installed skill directory:
+
+```json
+{
+  "product": "project-counsel",
+  "version": "1.0.0",
+  "installed_at": "2026-12-17T13:59:18Z",
+  "scope": "global",
+  "agent": "opencode",
+  "origin": "/path/to/package"
+}
+```
+
+When reinstalling over an existing install, the installer moves the old
+directory into `~/.project-counsel/backups/<key>/<timestamp>` first (outside
+agent skill directories, so hosts never discover backups as duplicate skills),
+then copies the new version, writes a fresh manifest, and prunes backups so
+only the 3 most recent remain per install path. Directories without a
+`SKILL.md` are never replaced.
+
+Installs created before manifest support have no manifest; `--status` reports
+their version as unknown and an update adds the manifest.
+
+### Commands
+
+```bash
+# Show every detected install (global + current project), its version, and
+# the latest published version on npm. --offline skips the registry check.
+npx project-counsel --status
+npx project-counsel --status --offline
+npx project-counsel --status --global --agent opencode
+
+# Compare installed vs latest published without changing anything.
+# Exit codes: 0 = up to date / no installs, 10 = update available,
+#             1 = could not determine latest version.
+npx project-counsel --check-update
+
+# Update: fetch the newest published package, back up, reinstall, prune.
+npx project-counsel@latest --update --global --agent opencode --yes
+npx project-counsel@latest --update --local --agent codex --yes
+
+# Roll back: restore the most recent backup for the selected agent/scope.
+# The current install directory is replaced by the newest backup.
+npx project-counsel --rollback --global --agent opencode --yes
+```
+
+Direct scripts accept the same flags: `bash install/install.sh --status`,
+`powershell -ExecutionPolicy Bypass -File install\install.ps1 -Status`, etc.
+
+`--status` and `--check-update` query the npm registry with
+`npm view project-counsel version` (5 s fetch timeout). If npm is missing,
+the machine is offline, or the package is not yet published, `--status` says
+the latest version is unavailable and `--check-update` exits `1`; installed
+versions are still shown from local manifests.
+
+### Companions
+
+Companions are independent and are **not** updated by Project Counsel. Update
+Cloudflare Security Audit and Plannotator through their own official
+mechanisms after reviewing upstream changes; never replace a user-owned
+companion silently. See `integrations/cloudflare-security-audit.md` and
+`integrations/plannotator.md`.
+
+### Release flow (maintainers)
+
+1. Bump the version in `VERSION`, `package.json`, and the top `CHANGELOG.md`
+   heading. Installers and the CLI read `VERSION` / `package.json`, so there is
+   no third hardcoded copy.
+2. Run `python tests/verify.py` and `npm pack --dry-run`.
+3. Commit, tag (`vX.Y.Z`), and publish with `npm publish` (requires
+   `npm login`).
+4. Users update with `npx project-counsel@latest --update ...`.
 
 ## Uninstall
 ```bash
@@ -72,7 +148,9 @@ bash install/uninstall.sh --local --agent opencode
 powershell -ExecutionPolicy Bypass -File install\uninstall.ps1 -Local -Agent opencode
 ```
 Removes only directories that contain the shipped `SKILL.md`. Never deletes
-shared parents, user-managed skills, or companion files.
+shared parents, user-managed skills, or companion files. Backups under
+`~/.project-counsel/backups/` are left untouched; remove that directory manually
+if desired.
 
 ## Automatic invocation
 The canonical `SKILL.md` description is the discovery mechanism. For Codex,

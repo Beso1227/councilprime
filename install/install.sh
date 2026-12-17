@@ -5,8 +5,8 @@
 # companion's official documented integration (never silent downloads).
 set -euo pipefail
 
-VERSION="1.0.0"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="$(tr -d '[:space:]' < "$SRC/VERSION")"
 
 # ---- logging ---------------------------------------------------------------
 log()  { printf '[PC] %s\n' "$*"; }
@@ -18,6 +18,7 @@ hr()   { printf '─────────────────────
 # ---- arguments -------------------------------------------------------------
 SCOPE=""; AGENT=""; ALL=0; PROJECT="$PWD"; COMPANIONS=""; ASSUME_YES=0
 UPDATE=0; UNINSTALL=0; HELP=0
+STATUS=0; CHECK_UPDATE=0; ROLLBACK=0; OFFLINE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --local)     SCOPE="local"; shift ;;
@@ -29,6 +30,10 @@ while [ $# -gt 0 ]; do
     --yes)       ASSUME_YES=1; shift ;;
     --update)    UPDATE=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
+    --status)    STATUS=1; shift ;;
+    --check-update) CHECK_UPDATE=1; shift ;;
+    --rollback)  ROLLBACK=1; shift ;;
+    --offline)   OFFLINE=1; shift ;;
     --help|-h)   HELP=1; shift ;;
     *) warn "Unknown option: $1"; shift ;;
   esac
@@ -46,7 +51,11 @@ Usage: install.sh [options]
   --project PATH       Project directory for local installs (default: cwd)
   --companions LIST    plannotator | cloudflare | both | none | existing
   --yes                Non-interactive: accept detected defaults
-  --update             Back up then reinstall (safe update)
+  --update             Back up, then reinstall (keeps the last 3 backups)
+  --status             Show installed versions/paths and latest published
+  --check-update       Compare installed vs latest (exit 10 if update available)
+  --rollback           Restore the most recent backup for selected agent(s)
+  --offline            With --status: skip the npm registry version check
   --uninstall          Remove Project Counsel-owned files (see uninstall.sh)
   --help               Show this help
 
@@ -72,10 +81,6 @@ if [ "$UNINSTALL" -eq 1 ]; then
        ${PROJECT:+--project "$PROJECT"} ${ASSUME_YES:+--yes}
 fi
 
-hr
-log "PROJECT COUNSEL — UNIVERSAL INSTALLER v$VERSION"
-hr
-
 # ---- agent catalog ---------------------------------------------------------
 # Destinations follow documented conventions. Verify against current agent docs;
 # override with --project for local installs. Each entry: id|display|global_base
@@ -84,7 +89,7 @@ AGENTS=(
   "codex|OpenAI Codex|$HOME/.codex/skills"
   "claude-code|Claude Code|$HOME/.claude/skills"
   "cursor|Cursor|$HOME/.cursor/rules"
-  "windsurf|Windsurf|$HOME/.codex/windsurf/rules"
+  "windsurf|Windsurf|$HOME/.windsurf/rules"
   "gemini-cli|Gemini CLI|$HOME/.gemini/skills"
   "github-copilot|GitHub Copilot|$HOME/.config/github-copilot/skills"
   "cline|Cline|$HOME/.cline/rules"
@@ -157,24 +162,29 @@ global_base() {
   printf '%s/.config/%s/skills' "$HOME" "$id"
 }
 
+local_dest_for() {
+  local id="$1"
+  # Project-local: agent-specific skill/rules folder under the project.
+  case "$id" in
+    opencode)   printf '%s/.opencode/skills/project-counsel' "$PROJECT" ;;
+    codex)      printf '%s/.codex/skills/project-counsel' "$PROJECT" ;;
+    claude-code)printf '%s/.claude/skills/project-counsel' "$PROJECT" ;;
+    cursor)     printf '%s/.cursor/rules/project-counsel' "$PROJECT" ;;
+    windsurf)   printf '%s/.windsurf/rules/project-counsel' "$PROJECT" ;;
+    gemini-cli) printf '%s/.gemini/skills/project-counsel' "$PROJECT" ;;
+    github-copilot) printf '%s/.github/skills/project-counsel' "$PROJECT" ;;
+    cline)      printf '%s/.cline/rules/project-counsel' "$PROJECT" ;;
+    roo-code)   printf '%s/.roo/rules/project-counsel' "$PROJECT" ;;
+    *)          printf '%s/.agents/%s/project-counsel' "$PROJECT" "$id" ;;
+  esac
+}
+
 dest_for() {
   local id="$1"
   if [ "$SCOPE" = "global" ]; then
     printf '%s/project-counsel' "$(global_base "$id")"
   else
-    # Project-local: agent-specific skill/rules folder under the project.
-    case "$id" in
-      opencode)   printf '%s/.opencode/skills/project-counsel' "$PROJECT" ;;
-      codex)      printf '%s/.codex/skills/project-counsel' "$PROJECT" ;;
-      claude-code)printf '%s/.claude/skills/project-counsel' "$PROJECT" ;;
-      cursor)     printf '%s/.cursor/rules/project-counsel' "$PROJECT" ;;
-      windsurf)   printf '%s/.windsurf/rules/project-counsel' "$PROJECT" ;;
-      gemini-cli) printf '%s/.gemini/skills/project-counsel' "$PROJECT" ;;
-      github-copilot) printf '%s/.github/skills/project-counsel' "$PROJECT" ;;
-      cline)      printf '%s/.cline/rules/project-counsel' "$PROJECT" ;;
-      roo-code)   printf '%s/.roo/rules/project-counsel' "$PROJECT" ;;
-      *)          printf '%s/.agents/%s/project-counsel' "$PROJECT" "$id" ;;
-    esac
+    local_dest_for "$id"
   fi
 }
 
@@ -185,6 +195,281 @@ valid_agent() {
   [[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] && return 0
   return 1
 }
+
+# ---- update system helpers --------------------------------------------------
+manifest_version() {
+  local f="$1/.pc-manifest.json"
+  [ -f "$f" ] || return 0
+  sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | head -n 1
+}
+
+write_manifest() {
+  local id="$1" dest="$2" ts origin
+  ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  origin="$(printf '%s' "$SRC" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+  cat > "$dest/.pc-manifest.json" <<EOF
+{
+  "product": "project-counsel",
+  "version": "$VERSION",
+  "installed_at": "$ts",
+  "scope": "$SCOPE",
+  "agent": "$id",
+  "origin": "$origin"
+}
+EOF
+}
+
+backup_root() {
+  printf '%s/.project-counsel/backups' "$HOME"
+}
+
+dest_key() {
+  # Stable per-destination key so backups live outside agent skill dirs.
+  local id="$1" dest="$2" hash=""
+  if command -v sha256sum >/dev/null 2>&1; then
+    hash="$(printf '%s' "$dest" | sha256sum | cut -d' ' -f1)"
+  elif command -v shasum >/dev/null 2>&1; then
+    hash="$(printf '%s' "$dest" | shasum -a 256 | cut -d' ' -f1)"
+  elif command -v openssl >/dev/null 2>&1; then
+    hash="$(printf '%s' "$dest" | openssl dgst -sha256 | awk '{print $NF}')"
+  else
+    hash="$(printf '%s' "$dest" | cksum | awk '{print $1}')"
+  fi
+  printf '%s-%s-%s' "$id" "$SCOPE" "${hash:0:12}"
+}
+
+backups_for() {
+  # Usage: backups_for <agent-id> <dest>. Newest backup first.
+  local id="$1" dest="$2" dir baks=()
+  dir="$(backup_root)/$(dest_key "$id" "$dest")"
+  [ -d "$dir" ] || return 0
+  shopt -s nullglob
+  baks=("$dir"/*)
+  shopt -u nullglob
+  [ ${#baks[@]} -eq 0 ] && return 0
+  ls -1dt "${baks[@]}" 2>/dev/null || true
+}
+
+prune_backups() {
+  # Usage: prune_backups <agent-id> <dest> [keep]
+  local id="$1" dest="$2" keep="${3:-3}" i=0 b
+  while IFS= read -r b; do
+    [ -n "$b" ] || continue
+    i=$((i + 1))
+    if [ "$i" -gt "$keep" ]; then
+      rm -rf "$b" && log "  Pruned old backup: $b"
+    fi
+  done <<< "$(backups_for "$id" "$dest")"
+}
+
+latest_version() {
+  command -v npm >/dev/null 2>&1 || return 1
+  local v
+  v="$(npm view project-counsel version --fetch-timeout=5000 --fetch-retries=0 2>/dev/null | tr -d '[:space:]' || true)"
+  [ -n "$v" ] || return 1
+  printf '%s' "$v"
+}
+
+add_install() {
+  local s="$1" id="$2" d="$3" existing
+  [ -d "$d" ] || return 0
+  for existing in ${INSTALLS[@]+"${INSTALLS[@]}"}; do
+    [ "${existing##*|}" = "$d" ] && return 0
+  done
+  INSTALLS+=("$s|$id|$d")
+}
+
+collect_installs() {
+  # Usage: collect_installs all|global|local [agent-id]
+  local want_scope="$1" want_agent="$2" row id d
+  INSTALLS=()
+  if [ "$want_scope" != "local" ]; then
+    for row in "${AGENTS[@]}"; do
+      id="${row%%|*}"
+      [ -z "$want_agent" ] || [ "$want_agent" = "$id" ] || continue
+      add_install global "$id" "$(global_base "$id")/project-counsel"
+    done
+    for row in "${EXTRA_AGENTS[@]}"; do
+      id="${row%%|*}"
+      [ -z "$want_agent" ] || [ "$want_agent" = "$id" ] || continue
+      add_install global "$id" "$HOME/.config/$id/skills/project-counsel"
+    done
+    if [ -z "$want_agent" ]; then
+      shopt -s nullglob
+      for d in "$HOME"/.config/*/skills/project-counsel; do
+        id="${d#"$HOME"/.config/}"; id="${id%%/*}"
+        add_install global "$id" "$d"
+      done
+      shopt -u nullglob
+    fi
+  fi
+  if [ "$want_scope" != "global" ]; then
+    for row in "${AGENTS[@]}"; do
+      id="${row%%|*}"
+      [ -z "$want_agent" ] || [ "$want_agent" = "$id" ] || continue
+      add_install local "$id" "$(local_dest_for "$id")"
+    done
+    for row in "${EXTRA_AGENTS[@]}"; do
+      id="${row%%|*}"
+      [ -z "$want_agent" ] || [ "$want_agent" = "$id" ] || continue
+      add_install local "$id" "$(local_dest_for "$id")"
+    done
+    if [ -z "$want_agent" ]; then
+      shopt -s nullglob
+      for d in "$PROJECT"/.agents/*/project-counsel; do
+        id="${d#"$PROJECT"/.agents/}"; id="${id%%/*}"
+        add_install local "$id" "$d"
+      done
+      shopt -u nullglob
+    fi
+  fi
+  if [ -n "$want_agent" ]; then
+    # Arbitrary/custom agent ids use the generic fallback destinations.
+    if [ "$want_scope" != "local" ]; then
+      add_install global "$want_agent" "$HOME/.config/$want_agent/skills/project-counsel"
+    fi
+    if [ "$want_scope" != "global" ]; then
+      add_install local "$want_agent" "$(local_dest_for "$want_agent")"
+    fi
+  fi
+}
+
+# ---- status / check-update / rollback (no installation changes) ------------
+if [ "$STATUS" -eq 1 ]; then
+  hr
+  log "PROJECT COUNSEL — STATUS (CLI v$VERSION)"
+  hr
+  collect_installs "${SCOPE:-all}" "$AGENT"
+  latest=""
+  if [ "$OFFLINE" -eq 0 ]; then latest="$(latest_version || true)"; fi
+  if [ ${#INSTALLS[@]} -eq 0 ]; then
+    log "No Project Counsel installations found."
+  else
+    for row in "${INSTALLS[@]}"; do
+      s="${row%%|*}"; rest="${row#*|}"; id="${rest%%|*}"; d="${rest#*|}"
+      v="$(manifest_version "$d")"
+      note=""
+      if [ -z "$v" ]; then
+        v="unknown (pre-manifest install; reinstall with --update)"
+      elif [ -n "$latest" ]; then
+        if [ "$v" = "$latest" ]; then note=" [up to date]"; else note=" [update available: $latest]"; fi
+      fi
+      log "  $s  $id  v$v  $d$note"
+    done
+  fi
+  if [ "$OFFLINE" -eq 1 ]; then
+    log "Latest published: skipped (--offline)"
+  elif [ -n "$latest" ]; then
+    log "Latest published: $latest"
+  else
+    log "Latest published: unavailable (offline, npm missing, or package not yet published)"
+  fi
+  exit 0
+fi
+
+if [ "$CHECK_UPDATE" -eq 1 ]; then
+  hr
+  log "PROJECT COUNSEL — CHECK FOR UPDATES"
+  hr
+  collect_installs "${SCOPE:-all}" "$AGENT"
+  if [ ${#INSTALLS[@]} -eq 0 ]; then
+    log "No Project Counsel installations found."
+    exit 0
+  fi
+  latest="$(latest_version || true)"
+  if [ -z "$latest" ]; then
+    err "Could not determine latest published version (offline, npm missing, or not yet published)."
+    exit 1
+  fi
+  pending=0
+  for row in "${INSTALLS[@]}"; do
+    rest="${row#*|}"; d="${rest#*|}"
+    v="$(manifest_version "$d")"
+    if [ -z "$v" ]; then
+      log "  $d: installed version unknown (reinstall with --update) — update recommended"
+      pending=1
+    elif [ "$v" = "$latest" ]; then
+      log "  $d: installed $v, latest $latest — up to date"
+    else
+      log "  $d: installed $v, latest $latest — update available"
+      pending=1
+    fi
+  done
+  if [ "$pending" -eq 1 ]; then
+    log "Update with: npx project-counsel@latest --update --yes"
+    exit 10
+  fi
+  log "All installations are up to date."
+  exit 0
+fi
+
+if [ "$ROLLBACK" -eq 1 ]; then
+  hr
+  log "PROJECT COUNSEL — ROLLBACK"
+  hr
+  TARGETS=""
+  if [ "$ALL" -eq 1 ]; then
+    TARGETS="$(detect_agents)"
+  elif [ -n "$AGENT" ]; then
+    valid_agent "$AGENT" || die "Unsupported agent: $AGENT"
+    TARGETS=" $AGENT"
+  elif [ "$ASSUME_YES" -eq 1 ]; then
+    TARGETS="$(detect_agents)"
+  else
+    read -r -p "Agent id(s) to roll back (space separated): " TARGETS
+    if [ -z "$SCOPE" ]; then
+      read -r -p "Scope [1] Project-Local  [2] Global: " c
+      [ "$c" = "2" ] && SCOPE="global" || SCOPE="local"
+    fi
+  fi
+  [ -z "$SCOPE" ] && SCOPE="local"
+  [ -z "$TARGETS" ] && die "No agents selected"
+  for id in $TARGETS; do
+    valid_agent "$id" || { warn "Skipping unsupported agent: $id"; continue; }
+    dest="$(dest_for "$id")"
+    bak="$(backups_for "$id" "$dest" | head -n 1 || true)"
+    if [ -z "$bak" ]; then
+      warn "No backup found for $(display_for "$id") at $dest"
+      continue
+    fi
+    cur_v="$(manifest_version "$dest")"; [ -n "$cur_v" ] || cur_v="unknown"
+    bak_v="$(manifest_version "$bak")"; [ -n "$bak_v" ] || bak_v="unknown"
+    log "Rollback $(display_for "$id"): $dest"
+    log "  Current: v$cur_v -> Backup: $bak (v$bak_v)"
+    if [ "$ASSUME_YES" -ne 1 ]; then
+      read -r -p "Restore this backup? [y/N] " ans
+      case "$ans" in y|Y|yes|YES) ;; *) log "Skipped."; continue ;; esac
+    fi
+    if [ -e "$dest" ]; then
+      if [ ! -f "$dest/SKILL.md" ]; then
+        warn "Refusing to replace unrecognized directory: $dest"
+        continue
+      fi
+      tmp="${dest}.pc-rollback-tmp.$$"
+      mv "$dest" "$tmp" || { warn "Could not move current install; skipping."; continue; }
+      if mv "$bak" "$dest"; then
+        rm -rf "$tmp"
+        rmdir "$(dirname "$bak")" 2>/dev/null || true
+        log "  Restored v$bak_v from backup."
+      else
+        mv "$tmp" "$dest" 2>/dev/null || true
+        warn "Could not restore backup; current install left in place."
+      fi
+    else
+      if mv "$bak" "$dest"; then
+        rmdir "$(dirname "$bak")" 2>/dev/null || true
+        log "  Restored v$bak_v from backup."
+      else
+        warn "Could not restore backup: $bak"
+      fi
+    fi
+  done
+  exit 0
+fi
+
+hr
+log "PROJECT COUNSEL — UNIVERSAL INSTALLER v$VERSION"
+hr
 
 # ---- companion detection (global and project-local) ------------------------
 CF_DIRS=(
@@ -286,9 +571,24 @@ install_one() {
   local id="$1" dest; dest="$(dest_for "$id")"
   log "Installing Project Counsel for $(display_for "$id") -> $dest"
   is_catalog_agent "$id" || warn "Generic fallback path — verify against the agent's docs."
-  if [ "$UPDATE" -eq 1 ] && [ -e "$dest" ]; then
-    local bak="${dest}.pc-bak.$(date +%s)"
+  if [ -e "$dest" ]; then
+    if [ ! -f "$dest/SKILL.md" ]; then
+      warn "Refusing to replace unrecognized directory (no SKILL.md): $dest"
+      return 0
+    fi
+    local old_v bak bak_root
+    old_v="$(manifest_version "$dest")"
+    bak_root="$(backup_root)/$(dest_key "$id" "$dest")"
+    mkdir -p "$bak_root"
+    bak="$bak_root/$(date -u +%Y%m%d%H%M%S)"
+    if [ -e "$bak" ]; then bak="${bak}.$$"; fi
     mv "$dest" "$bak" && log "  Backup: $bak"
+    if [ "$UPDATE" -eq 1 ]; then
+      if [ -n "$old_v" ]; then log "  Updating from v$old_v to v$VERSION"
+      else log "  Updating (previous version unknown) to v$VERSION"; fi
+    else
+      warn "Existing installation backed up; use --update for explicit updates."
+    fi
   fi
   mkdir -p "$dest"
   # Copy canonical skill + methodology + assets. No symlinks into a dev clone.
@@ -308,6 +608,8 @@ install_one() {
       log "  Implicit invocation enabled via agents/openai.yaml"
     fi
   fi
+  write_manifest "$id" "$dest"
+  prune_backups "$id" "$dest" 3
   log "  Done."
 }
 for id in $TARGETS; do valid_agent "$id" && install_one "$id"; done

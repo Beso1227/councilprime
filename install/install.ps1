@@ -6,11 +6,14 @@ param(
   [switch]$Local, [switch]$Global, [string]$Agent, [switch]$All,
   [string]$Project = (Get-Location).Path,
   [string]$Companions, [switch]$Yes, [switch]$Update, [switch]$Uninstall,
+  [switch]$Status, [switch]$CheckUpdate, [switch]$Rollback, [switch]$Offline,
   [switch]$Help
 )
 
-$Version = "1.0.0"
 $Src = Split-Path -Parent $PSScriptRoot
+$versionFile = Join-Path $Src 'VERSION'
+if(-not (Test-Path $versionFile)){ Write-Error "[PC] Missing VERSION file: $versionFile"; exit 1 }
+$Version = (Get-Content $versionFile -Raw).Trim()
 function Log($m){ Write-Host "[PC] $m" }
 function Warn($m){ Write-Warning "[PC] $m" }
 function Fail($m){ Write-Error "[PC] $m"; exit 1 }
@@ -28,7 +31,11 @@ Usage: install.ps1 [options]
   -Project PATH        Project directory for local installs (default: cwd)
   -Companions LIST     plannotator | cloudflare | both | none | existing
   -Yes                 Non-interactive: accept detected defaults
-  -Update              Back up then reinstall (safe update)
+  -Update              Back up, then reinstall (keeps the last 3 backups)
+  -Status              Show installed versions/paths and latest published
+  -CheckUpdate         Compare installed vs latest (exit 10 if update available)
+  -Rollback            Restore the most recent backup for selected agent(s)
+  -Offline             With -Status: skip the npm registry version check
   -Uninstall           Delegate to uninstall.ps1
   -Help                Show this help
 
@@ -173,6 +180,253 @@ function DetectAgents{
   return $found
 }
 
+# ---- update system helpers --------------------------------------------------
+function Get-ManifestVersion($dir){
+  $f = Join-Path $dir '.pc-manifest.json'
+  if(-not (Test-Path $f)){ return $null }
+  try {
+    $m = Get-Content $f -Raw | ConvertFrom-Json
+    if($m.version){ return [string]$m.version }
+  } catch { }
+  return $null
+}
+function Write-Manifest($id, $dest){
+  $obj = [ordered]@{
+    product = 'project-counsel'
+    version = $Version
+    installed_at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    scope = $scope
+    agent = $id
+    origin = $Src
+  }
+  $json = $obj | ConvertTo-Json
+  $path = Join-Path $dest '.pc-manifest.json'
+  [System.IO.File]::WriteAllText($path, $json, (New-Object System.Text.UTF8Encoding($false)))
+}
+function Get-BackupRoot {
+  return (Join-Path (Join-Path $env:USERPROFILE '.project-counsel') 'backups')
+}
+function Get-DestKey($id, $dest, $sc){
+  # Stable per-destination key so backups live outside agent skill dirs.
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($dest)
+    $hash = ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') }) -join ''
+  } finally { $sha.Dispose() }
+  return ("{0}-{1}-{2}" -f $id, $sc, $hash.Substring(0, 12))
+}
+function Get-Backups($id, $dest, $sc){
+  $dir = Join-Path (Get-BackupRoot) (Get-DestKey $id $dest $sc)
+  if(-not (Test-Path $dir)){ return @() }
+  $items = @(Get-ChildItem -Path $dir -Directory -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending)
+  return $items
+}
+function Remove-OldBackups($id, $dest, $sc, $keep = 3){
+  $baks = @(Get-Backups $id $dest $sc)
+  if($baks.Count -gt $keep){
+    foreach($b in $baks[$keep..($baks.Count - 1)]){
+      Remove-Item $b.FullName -Recurse -Force -ErrorAction SilentlyContinue
+      Log "  Pruned old backup: $($b.FullName)"
+    }
+  }
+}
+function Get-LatestVersion {
+  if(-not (Get-Command npm -ErrorAction SilentlyContinue)){ return $null }
+  try {
+    $out = & npm view project-counsel version --fetch-timeout=5000 --fetch-retries=0 2>$null
+    if($LASTEXITCODE -ne 0){ return $null }
+    $v = (($out | Out-String) -replace '\s', '')
+    if($v){ return $v }
+  } catch { }
+  return $null
+}
+function Add-InstallTo($list, $seen, $s, $id, $d){
+  if((Test-Path $d -PathType Container) -and (-not $seen.ContainsKey($d))){
+    $seen[$d] = $true
+    [void]$list.Add([pscustomobject]@{ Scope = $s; Agent = $id; Path = $d })
+  }
+}
+function Collect-Installs($wantScope, $wantAgent, $project){
+  $list = New-Object System.Collections.ArrayList
+  $seen = @{}
+  if($wantScope -ne 'local'){
+    foreach($a in $agents){
+      if($wantAgent -and $wantAgent -ne $a.id){ continue }
+      Add-InstallTo $list $seen 'global' $a.id (Join-Path $a.global 'project-counsel')
+    }
+    foreach($a in $extraAgents){
+      if($wantAgent -and $wantAgent -ne $a.id){ continue }
+      $d = Join-Path (Join-Path (Join-Path $env:USERPROFILE '.config') $a.id) 'skills\project-counsel'
+      Add-InstallTo $list $seen 'global' $a.id $d
+    }
+    if(-not $wantAgent){
+      $cfg = Join-Path $env:USERPROFILE '.config'
+      if(Test-Path $cfg){
+        foreach($g in @(Get-ChildItem $cfg -Directory -ErrorAction SilentlyContinue)){
+          $d = Join-Path (Join-Path $g.FullName 'skills') 'project-counsel'
+          Add-InstallTo $list $seen 'global' $g.Name $d
+        }
+      }
+    }
+  }
+  if($wantScope -ne 'global'){
+    foreach($a in $agents){
+      if($wantAgent -and $wantAgent -ne $a.id){ continue }
+      Add-InstallTo $list $seen 'local' $a.id (DestFor $a.id 'local' $project)
+    }
+    foreach($a in $extraAgents){
+      if($wantAgent -and $wantAgent -ne $a.id){ continue }
+      Add-InstallTo $list $seen 'local' $a.id (DestFor $a.id 'local' $project)
+    }
+    if(-not $wantAgent){
+      $base = Join-Path $project '.agents'
+      if(Test-Path $base){
+        foreach($g in @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue)){
+          $d = Join-Path $g.FullName 'project-counsel'
+          Add-InstallTo $list $seen 'local' $g.Name $d
+        }
+      }
+    }
+  }
+  if($wantAgent){
+    # Arbitrary/custom agent ids use the generic fallback destinations.
+    if($wantScope -ne 'local'){
+      $gd = Join-Path (Join-Path (Join-Path $env:USERPROFILE '.config') $wantAgent) 'skills\project-counsel'
+      Add-InstallTo $list $seen 'global' $wantAgent $gd
+    }
+    if($wantScope -ne 'global'){
+      Add-InstallTo $list $seen 'local' $wantAgent (DestFor $wantAgent 'local' $project)
+    }
+  }
+  return $list
+}
+
+# ---- status / check-update / rollback (no installation changes) ------------
+if($Status){
+  Hr; Log "PROJECT COUNSEL - STATUS (CLI v$Version)"; Hr
+  $wantScope = 'all'
+  if($Global){ $wantScope = 'global' } elseif($Local){ $wantScope = 'local' }
+  $installs = @(Collect-Installs $wantScope $Agent $Project)
+  $latest = $null
+  if(-not $Offline){ $latest = Get-LatestVersion }
+  if($installs.Count -eq 0){
+    Log "No Project Counsel installations found."
+  } else {
+    foreach($i in $installs){
+      $v = Get-ManifestVersion $i.Path
+      $note = ''
+      if(-not $v){
+        $v = 'unknown (pre-manifest install; reinstall with --update)'
+      } elseif($latest){
+        if($v -eq $latest){ $note = ' [up to date]' } else { $note = " [update available: $latest]" }
+      }
+      Log ("  {0}  {1}  v{2}  {3}{4}" -f $i.Scope, $i.Agent, $v, $i.Path, $note)
+    }
+  }
+  if($Offline){ Log "Latest published: skipped (-Offline)" }
+  elseif($latest){ Log "Latest published: $latest" }
+  else { Log "Latest published: unavailable (offline, npm missing, or package not yet published)" }
+  exit 0
+}
+
+if($CheckUpdate){
+  Hr; Log "PROJECT COUNSEL - CHECK FOR UPDATES"; Hr
+  $wantScope = 'all'
+  if($Global){ $wantScope = 'global' } elseif($Local){ $wantScope = 'local' }
+  $installs = @(Collect-Installs $wantScope $Agent $Project)
+  if($installs.Count -eq 0){ Log "No Project Counsel installations found."; exit 0 }
+  $latest = Get-LatestVersion
+  if(-not $latest){
+    [Console]::Error.WriteLine("[PC] ERROR: Could not determine latest published version (offline, npm missing, or not yet published).")
+    exit 1
+  }
+  $pending = $false
+  foreach($i in $installs){
+    $v = Get-ManifestVersion $i.Path
+    if(-not $v){
+      Log ("  {0}: installed version unknown (reinstall with --update) - update recommended" -f $i.Path)
+      $pending = $true
+    } elseif($v -eq $latest){
+      Log ("  {0}: installed {1}, latest {2} - up to date" -f $i.Path, $v, $latest)
+    } else {
+      Log ("  {0}: installed {1}, latest {2} - update available" -f $i.Path, $v, $latest)
+      $pending = $true
+    }
+  }
+  if($pending){
+    Log "Update with: npx project-counsel@latest --update --yes"
+    exit 10
+  }
+  Log "All installations are up to date."
+  exit 0
+}
+
+if($Rollback){
+  Hr; Log "PROJECT COUNSEL - ROLLBACK"; Hr
+  $scope = ''
+  if($Global){ $scope = 'global' } elseif($Local){ $scope = 'local' }
+  $targets = @()
+  if($All){ $targets = @(DetectAgents) }
+  elseif($Agent){
+    if(-not (IsValidAgent $Agent)){ Fail "Unsupported agent: $Agent" }
+    $targets = @($Agent)
+  } elseif($Yes){ $targets = @(DetectAgents) }
+  else {
+    $raw = Read-Host "Agent id(s) to roll back (space separated)"
+    $targets = $raw -split '\s+' | Where-Object { $_ }
+    if(-not $scope){
+      $c = Read-Host "Scope [1] Project-Local  [2] Global"
+      if($c -eq '2'){ $scope = 'global' } else { $scope = 'local' }
+    }
+  }
+  if(-not $scope){ $scope = 'local' }
+  if($targets.Count -eq 0){ Fail "No agents selected" }
+  foreach($id in $targets){
+    if(-not (IsValidAgent $id)){ Warn "Skipping unsupported agent: $id"; continue }
+    $dest = DestFor $id $scope $Project
+    $baks = @(Get-Backups $id $dest $scope)
+    if($baks.Count -eq 0){ Warn "No backup found for $(DisplayFor $id) at $dest"; continue }
+    $bak = $baks[0].FullName
+    $curV = Get-ManifestVersion $dest; if(-not $curV){ $curV = 'unknown' }
+    $bakV = Get-ManifestVersion $bak; if(-not $bakV){ $bakV = 'unknown' }
+    Log "Rollback $(DisplayFor $id): $dest"
+    Log "  Current: v$curV -> Backup: $bak (v$bakV)"
+    if(-not $Yes){
+      $ans = Read-Host "Restore this backup? [y/N]"
+      if($ans -ne 'y' -and $ans -ne 'Y' -and $ans -ne 'yes' -and $ans -ne 'YES'){ Log "Skipped."; continue }
+    }
+    if(Test-Path $dest){
+      if(-not (Test-Path (Join-Path $dest 'SKILL.md'))){
+        Warn "Refusing to replace unrecognized directory: $dest"
+        continue
+      }
+      $tmp = "$dest.pc-rollback-tmp.$PID"
+      Move-Item $dest $tmp
+      try {
+        Move-Item $bak $dest
+        Remove-Item $tmp -Recurse -Force
+        $keyDir = Split-Path -Parent $bak
+        if((Test-Path $keyDir) -and (@(Get-ChildItem $keyDir -Force -ErrorAction SilentlyContinue).Count -eq 0)){
+          Remove-Item $keyDir -Force -ErrorAction SilentlyContinue
+        }
+        Log "  Restored v$bakV from backup."
+      } catch {
+        if(-not (Test-Path $dest)){ Move-Item $tmp $dest -ErrorAction SilentlyContinue }
+        Warn "Could not restore backup; current install left in place."
+      }
+    } else {
+      Move-Item $bak $dest
+      $keyDir = Split-Path -Parent $bak
+      if((Test-Path $keyDir) -and (@(Get-ChildItem $keyDir -Force -ErrorAction SilentlyContinue).Count -eq 0)){
+        Remove-Item $keyDir -Force -ErrorAction SilentlyContinue
+      }
+      Log "  Restored v$bakV from backup."
+    }
+  }
+  exit 0
+}
+
 Hr; Log "PROJECT COUNSEL - UNIVERSAL INSTALLER v$Version"; Hr
 
 $scope = ''
@@ -231,9 +485,23 @@ foreach($id in $targets){
   $dest = DestFor $id $scope $Project
   Log "Installing Project Counsel for $(DisplayFor $id) -> $dest"
   if(-not (IsCatalogAgent $id)){ Warn "Generic fallback path - verify against the agent's docs." }
-  if($Update -and (Test-Path $dest)){
-    $bak = "$dest.pc-bak." + (Get-Date -Format yyyyMMddHHmmss)
+  if(Test-Path $dest){
+    if(-not (Test-Path (Join-Path $dest 'SKILL.md'))){
+      Warn "Refusing to replace unrecognized directory (no SKILL.md): $dest"
+      continue
+    }
+    $oldV = Get-ManifestVersion $dest
+    $bakRoot = Join-Path (Get-BackupRoot) (Get-DestKey $id $dest $scope)
+    New-Item -ItemType Directory -Force -Path $bakRoot | Out-Null
+    $bak = Join-Path $bakRoot (Get-Date -Format yyyyMMddHHmmss)
+    if(Test-Path $bak){ $bak = "$bak.$PID" }
     Move-Item $dest $bak; Log "  Backup: $bak"
+    if($Update){
+      if($oldV){ Log "  Updating from v$oldV to v$Version" }
+      else { Log "  Updating (previous version unknown) to v$Version" }
+    } else {
+      Warn "Existing installation backed up; use -Update for explicit updates."
+    }
   }
   New-Item -ItemType Directory -Force -Path $dest | Out-Null
   Copy-Item (Join-Path $Src 'SKILL.md') (Join-Path $dest 'SKILL.md') -Force
@@ -254,6 +522,8 @@ foreach($id in $targets){
       Log "  Implicit invocation enabled via agents\openai.yaml"
     }
   }
+  Write-Manifest $id $dest
+  Remove-OldBackups $id $dest $scope 3
   Log "  Done."
 }
 
