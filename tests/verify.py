@@ -327,7 +327,10 @@ if badges_wf.is_file():
     wf_text = badges_wf.read_text(encoding="utf-8", errors="replace")
     ok("badges workflow reacts to CI and CodeQL",
        'workflows: ["CI", "CodeQL"]' in wf_text)
-    ok("badges workflow publishes to main", "HEAD:main" in wf_text and "refs/heads/badges" not in wf_text)
+    ok("badges workflow validates rendering on main",
+       "render_badges.py" in wf_text and "refs/heads/badges" not in wf_text
+       and "HEAD:main" not in wf_text)
+    ok("badges workflow is read-only", "contents: read" in wf_text and "contents: write" not in wf_text)
 if render_script.is_file():
     import subprocess
     proc = subprocess.run([sys.executable, str(render_script), "--self-test"],

@@ -30,8 +30,9 @@ All notable changes to Project Counsel are documented here.
   that fits in far less vertical space while keeping the three gated stages,
   scope selector, and re-audit visible.
 - Consolidated all badge SVGs into `.github/badges/` on `main` and removed the
-  separate orphan `badges` branch; the Badges workflow now commits refreshed
-  SVGs directly to `main`.
+  separate orphan `badges` branch; README badge URLs now point at `main`. The
+  Badges workflow validates rendering, and badge snapshots are refreshed on
+  `main` before releases (protected `main` rejects bot pushes).
 
 ## 3.0.0
 
