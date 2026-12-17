@@ -235,6 +235,22 @@ ok("README links all custom badges",
 ok("README has expanded badge set",
    readme_all.count("<img src=") >= 14 and "style=for-the-badge" in readme_all)
 ok("README badges are dark-themed", "labelColor=0b1020" in readme_all)
+sp_svg = ROOT / ".github" / "badges" / "social-preview.svg"
+sp_png = ROOT / ".github" / "badges" / "social-preview.png"
+ok("social preview SVG exists", sp_svg.is_file())
+if sp_svg.is_file():
+    try:
+        ET.parse(sp_svg)
+        ok("social preview SVG is valid XML", True)
+    except ET.ParseError as e:
+        ok("social preview SVG is valid XML", False, str(e))
+ok("social preview PNG exists", sp_png.is_file())
+if sp_png.is_file():
+    raw = sp_png.read_bytes()
+    ok("social preview PNG signature", raw[:8] == b"\x89PNG\r\n\x1a\n")
+    w = int.from_bytes(raw[16:20], "big")
+    h = int.from_bytes(raw[20:24], "big")
+    ok("social preview PNG is 1280x640", (w, h) == (1280, 640), f"{w}x{h}")
 
 # 12. MIT license (free for all)
 lic = read("LICENSE")
