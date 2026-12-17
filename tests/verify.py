@@ -183,10 +183,10 @@ for tok in ["--status", "--check-update", "--rollback", "--offline", ".pc-manife
     ok(f"INSTALLATION.md documents {tok}", tok in inst_doc)
 ok("CHANGELOG documents update system", "--check-update" in read("CHANGELOG.md") and "--rollback" in read("CHANGELOG.md"))
 readme_text = read("README.md")
-ok("README contains full workflow diagram",
-   "```mermaid" in readme_text and "flowchart TD" in readme_text and "Stage 3" in readme_text)
+ok("README contains compact workflow diagram",
+   "```mermaid" in readme_text and "flowchart LR" in readme_text and "Stage 3" in readme_text)
 ok("workflow diagram covers selector and gates",
-   all(t in readme_text for t in ["Selector Step 1", "multiple: true", "Scope Ledger", "Re-audit"]))
+   all(t in readme_text for t in ["Compact scope selector", "Scope Ledger", "Re-audit", "Stage 1", "Stage 2"]))
 
 # 9. No divergent methodology: adapters point to canonical SKILL.md
 adapters = sorted((ROOT / "adapters").glob("*.md"))

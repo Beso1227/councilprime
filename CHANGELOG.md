@@ -26,6 +26,9 @@ All notable changes to Project Counsel are documented here.
 - README badges now show a small neon label icon (robot, globe, terminal,
   workflow, shield, tag, star, fork, issue, commit, people, etc.) instead of a
   plain dot, in both the static SVGs and the dynamic badge renderer.
+- Replaced the tall README workflow diagram with a compact left-to-right flow
+  that fits in far less vertical space while keeping the three gated stages,
+  scope selector, and re-audit visible.
 
 ## 3.0.0
 
