@@ -1,4 +1,4 @@
-# Project Counsel - universal installer (Windows PowerShell)
+# Project Counsel - universal installer (Windows PowerShell 5.1+, PowerShell 7 on any OS)
 # Safe by default: previews paths, backs up existing installs, never touches
 # unrelated config. Companion installation is user-controlled and prints each
 # companion's official documented integration (no silent downloads).
@@ -14,6 +14,18 @@ $Src = Split-Path -Parent $PSScriptRoot
 $versionFile = Join-Path $Src 'VERSION'
 if(-not (Test-Path $versionFile)){ Write-Error "[PC] Missing VERSION file: $versionFile"; exit 1 }
 $Version = (Get-Content $versionFile -Raw).Trim()
+# Home directory: USERPROFILE on Windows, HOME on macOS/Linux (pwsh), profile fallback.
+$HomeDir = $env:USERPROFILE
+if(-not $HomeDir){ $HomeDir = $env:HOME }
+if(-not $HomeDir){ $HomeDir = [Environment]::GetFolderPath('UserProfile') }
+if(-not $HomeDir){ Write-Error "[PC] Cannot determine user home directory"; exit 1 }
+# Join path segments using the current OS separator (Windows or Unix).
+function P {
+  param([string]$Base, [Parameter(ValueFromRemainingArguments=$true)][string[]]$Parts)
+  $out = $Base
+  foreach($part in $Parts){ $out = [System.IO.Path]::Combine($out, $part) }
+  return $out
+}
 function Log($m){ Write-Host "[PC] $m" }
 function Warn($m){ Write-Warning "[PC] $m" }
 function Fail($m){ Write-Error "[PC] $m"; exit 1 }
@@ -62,15 +74,15 @@ if ($Uninstall) {
 }
 
 $agents = @(
-  @{ id='opencode';       name='OpenCode';       global=Join-Path $env:USERPROFILE '.config\opencode\skills' },
-  @{ id='codex';          name='OpenAI Codex';   global=Join-Path $env:USERPROFILE '.codex\skills' },
-  @{ id='claude-code';    name='Claude Code';    global=Join-Path $env:USERPROFILE '.claude\skills' },
-  @{ id='cursor';         name='Cursor';         global=Join-Path $env:USERPROFILE '.cursor\rules' },
-  @{ id='windsurf';       name='Windsurf';       global=Join-Path $env:USERPROFILE '.windsurf\rules' },
-  @{ id='gemini-cli';     name='Gemini CLI';     global=Join-Path $env:USERPROFILE '.gemini\skills' },
-  @{ id='github-copilot'; name='GitHub Copilot'; global=Join-Path $env:USERPROFILE '.config\github-copilot\skills' },
-  @{ id='cline';          name='Cline';          global=Join-Path $env:USERPROFILE '.cline\rules' },
-  @{ id='roo-code';       name='Roo Code';       global=Join-Path $env:USERPROFILE '.roo\rules' }
+  @{ id='opencode';       name='OpenCode';       global=(P $HomeDir '.config' 'opencode' 'skills') },
+  @{ id='codex';          name='OpenAI Codex';   global=(P $HomeDir '.codex' 'skills') },
+  @{ id='claude-code';    name='Claude Code';    global=(P $HomeDir '.claude' 'skills') },
+  @{ id='cursor';         name='Cursor';         global=(P $HomeDir '.cursor' 'rules') },
+  @{ id='windsurf';       name='Windsurf';       global=(P $HomeDir '.windsurf' 'rules') },
+  @{ id='gemini-cli';     name='Gemini CLI';     global=(P $HomeDir '.gemini' 'skills') },
+  @{ id='github-copilot'; name='GitHub Copilot'; global=(P $HomeDir '.config' 'github-copilot' 'skills') },
+  @{ id='cline';          name='Cline';          global=(P $HomeDir '.cline' 'rules') },
+  @{ id='roo-code';       name='Roo Code';       global=(P $HomeDir '.roo' 'rules') }
 )
 
 # Broad coverage. id|detection-command (best effort). Unlisted ids with a
@@ -105,27 +117,27 @@ function ExtraCmdFor($id){
 
 # Companion detection: global and project-local locations.
 function Detect-Cloudflare {
-  $h = $env:USERPROFILE
+  $h = $HomeDir
   $dirs = @(
-    "$h\.agents\skills\security-audit",
-    "$h\.config\opencode\skills\security-audit",
-    "$h\.claude\skills\security-audit",
-    "$h\.codex\skills\security-audit",
-    "$h\.gemini\skills\security-audit",
-    "$h\.opencode\skills\security-audit",
-    (Join-Path $Project '.agents\skills\security-audit'),
-    (Join-Path $Project '.claude\skills\security-audit'),
-    (Join-Path $Project '.codex\skills\security-audit'),
-    (Join-Path $Project '.opencode\skills\security-audit')
+    (P $h '.agents' 'skills' 'security-audit'),
+    (P $h '.config' 'opencode' 'skills' 'security-audit'),
+    (P $h '.claude' 'skills' 'security-audit'),
+    (P $h '.codex' 'skills' 'security-audit'),
+    (P $h '.gemini' 'skills' 'security-audit'),
+    (P $h '.opencode' 'skills' 'security-audit'),
+    (P $Project '.agents' 'skills' 'security-audit'),
+    (P $Project '.claude' 'skills' 'security-audit'),
+    (P $Project '.codex' 'skills' 'security-audit'),
+    (P $Project '.opencode' 'skills' 'security-audit')
   )
   foreach($d in $dirs){ if(Test-Path (Join-Path $d 'SKILL.md')){ return $d } }
   return $null
 }
 function Detect-Plannotator {
-  $c = Get-Command plannotator -ErrorAction SilentlyContinue
+  $c = Get-Command plannotator -CommandType Application -ErrorAction SilentlyContinue
   if($c){ return $c.Source }
-  $h = $env:USERPROFILE
-  $dirs = @("$h\.plannotator", (Join-Path $Project '.plannotator'), "$h\.config\plannotator", (Join-Path $Project '.config\plannotator'))
+  $h = $HomeDir
+  $dirs = @((P $h '.plannotator'), (P $Project '.plannotator'), (P $h '.config' 'plannotator'), (P $Project '.config' 'plannotator'))
   foreach($d in $dirs){ if(Test-Path $d){ return $d } }
   return $null
 }
@@ -146,20 +158,20 @@ function DisplayFor($id){
 }
 function GlobalFor($id){
   foreach($a in $agents){ if($a.id -eq $id){ return $a.global } }
-  return (Join-Path $env:USERPROFILE ('.config\' + $id + '\skills'))
+  return (P $HomeDir '.config' $id 'skills')
 }
 function DestFor($id, $scope, $project){
   if($scope -eq 'global'){ return Join-Path (GlobalFor $id) 'project-counsel' }
-  if($id -eq 'opencode')       { return Join-Path $project '.opencode\skills\project-counsel' }
-  if($id -eq 'codex')          { return Join-Path $project '.codex\skills\project-counsel' }
-  if($id -eq 'claude-code')    { return Join-Path $project '.claude\skills\project-counsel' }
-  if($id -eq 'cursor')         { return Join-Path $project '.cursor\rules\project-counsel' }
-  if($id -eq 'windsurf')       { return Join-Path $project '.windsurf\rules\project-counsel' }
-  if($id -eq 'gemini-cli')     { return Join-Path $project '.gemini\skills\project-counsel' }
-  if($id -eq 'github-copilot') { return Join-Path $project '.github\skills\project-counsel' }
-  if($id -eq 'cline')          { return Join-Path $project '.cline\rules\project-counsel' }
-  if($id -eq 'roo-code')       { return Join-Path $project '.roo\rules\project-counsel' }
-  return Join-Path $project ('.agents\' + $id + '\project-counsel')
+  if($id -eq 'opencode')       { return P $project '.opencode' 'skills' 'project-counsel' }
+  if($id -eq 'codex')          { return P $project '.codex' 'skills' 'project-counsel' }
+  if($id -eq 'claude-code')    { return P $project '.claude' 'skills' 'project-counsel' }
+  if($id -eq 'cursor')         { return P $project '.cursor' 'rules' 'project-counsel' }
+  if($id -eq 'windsurf')       { return P $project '.windsurf' 'rules' 'project-counsel' }
+  if($id -eq 'gemini-cli')     { return P $project '.gemini' 'skills' 'project-counsel' }
+  if($id -eq 'github-copilot') { return P $project '.github' 'skills' 'project-counsel' }
+  if($id -eq 'cline')          { return P $project '.cline' 'rules' 'project-counsel' }
+  if($id -eq 'roo-code')       { return P $project '.roo' 'rules' 'project-counsel' }
+  return P $project '.agents' $id 'project-counsel'
 }
 function DetectAgents{
   $found = @()
@@ -171,11 +183,12 @@ function DetectAgents{
     elseif($a.id -eq 'cursor')     { $cmd = 'cursor' }
     elseif($a.id -eq 'gemini-cli') { $cmd = 'gemini' }
     elseif($a.id -eq 'github-copilot'){ $cmd = 'copilot' }
-    if($cmd -and (Get-Command $cmd -ErrorAction SilentlyContinue)){ $found += $a.id }
-    elseif(-not $cmd -and (Test-Path $a.global)){ $found += $a.id }
+    if($cmd -and (Get-Command $cmd -CommandType Application -ErrorAction SilentlyContinue)){ $found += $a.id }
+    elseif(Test-Path $a.global){ $found += $a.id }
+    elseif(Test-Path (Split-Path -Parent $a.global)){ $found += $a.id }
   }
   foreach($a in $extraAgents){
-    if(Get-Command $a.cmd -ErrorAction SilentlyContinue){ $found += $a.id }
+    if(Get-Command $a.cmd -CommandType Application -ErrorAction SilentlyContinue){ $found += $a.id }
   }
   return $found
 }
@@ -204,7 +217,7 @@ function Write-Manifest($id, $dest){
   [System.IO.File]::WriteAllText($path, $json, (New-Object System.Text.UTF8Encoding($false)))
 }
 function Get-BackupRoot {
-  return (Join-Path (Join-Path $env:USERPROFILE '.project-counsel') 'backups')
+  return (P $HomeDir '.project-counsel' 'backups')
 }
 function Get-DestKey($id, $dest, $sc){
   # Stable per-destination key so backups live outside agent skill dirs.
@@ -257,14 +270,14 @@ function Collect-Installs($wantScope, $wantAgent, $project){
     }
     foreach($a in $extraAgents){
       if($wantAgent -and $wantAgent -ne $a.id){ continue }
-      $d = Join-Path (Join-Path (Join-Path $env:USERPROFILE '.config') $a.id) 'skills\project-counsel'
+      $d = P $HomeDir '.config' $a.id 'skills' 'project-counsel'
       Add-InstallTo $list $seen 'global' $a.id $d
     }
     if(-not $wantAgent){
-      $cfg = Join-Path $env:USERPROFILE '.config'
+      $cfg = P $HomeDir '.config'
       if(Test-Path $cfg){
         foreach($g in @(Get-ChildItem $cfg -Directory -ErrorAction SilentlyContinue)){
-          $d = Join-Path (Join-Path $g.FullName 'skills') 'project-counsel'
+          $d = P $g.FullName 'skills' 'project-counsel'
           Add-InstallTo $list $seen 'global' $g.Name $d
         }
       }
@@ -292,7 +305,7 @@ function Collect-Installs($wantScope, $wantAgent, $project){
   if($wantAgent){
     # Arbitrary/custom agent ids use the generic fallback destinations.
     if($wantScope -ne 'local'){
-      $gd = Join-Path (Join-Path (Join-Path $env:USERPROFILE '.config') $wantAgent) 'skills\project-counsel'
+      $gd = P $HomeDir '.config' $wantAgent 'skills' 'project-counsel'
       Add-InstallTo $list $seen 'global' $wantAgent $gd
     }
     if($wantScope -ne 'global'){
@@ -516,12 +529,12 @@ foreach($id in $targets){
     $yaml = Join-Path $adir 'openai.yaml'
     $marker = Join-Path $adir '.pc-managed-openai-yaml'
     if(Test-Path $yaml){
-      Warn "Existing agents\openai.yaml preserved; implicit invocation needs manual config."
+      Warn "Existing agents/openai.yaml preserved; implicit invocation needs manual config."
     } else {
       New-Item -ItemType Directory -Force -Path $adir | Out-Null
-      Copy-Item (Join-Path $Src 'config\agents\openai.yaml') $yaml -Force
+      Copy-Item (P $Src 'config' 'agents' 'openai.yaml') $yaml -Force
       Set-Content -Path $marker -Value 'project-counsel' -Encoding ascii
-      Log "  Implicit invocation enabled via agents\openai.yaml"
+      Log "  Implicit invocation enabled via agents/openai.yaml"
     }
   }
   Write-Manifest $id $dest

@@ -1,4 +1,4 @@
-# Project Counsel - safe uninstaller (Windows PowerShell)
+# Project Counsel - safe uninstaller (Windows PowerShell 5.1+, PowerShell 7 on any OS)
 # Removes only Project Counsel-owned files. Never deletes shared parent dirs,
 # user-managed skills, or unrelated config. Companions are managed separately.
 param(
@@ -9,54 +9,90 @@ $Src = Split-Path -Parent $PSScriptRoot
 function Log($m){ Write-Host "[PC] $m" }
 function Err($m){ Write-Error "[PC] $m" }
 
+# Home directory: USERPROFILE on Windows, HOME on macOS/Linux (pwsh), profile fallback.
+$HomeDir = $env:USERPROFILE
+if(-not $HomeDir){ $HomeDir = $env:HOME }
+if(-not $HomeDir){ $HomeDir = [Environment]::GetFolderPath('UserProfile') }
+if(-not $HomeDir){ Write-Error "[PC] Cannot determine user home directory"; exit 1 }
+# Join path segments using the current OS separator (Windows or Unix).
+function P {
+  param([string]$Base, [Parameter(ValueFromRemainingArguments=$true)][string[]]$Parts)
+  $out = $Base
+  foreach($part in $Parts){ $out = [System.IO.Path]::Combine($out, $part) }
+  return $out
+}
+
 $scope = 'local'
 if($Global){ $scope = 'global' }
 $agents = @(
-  @{ id='opencode';       global=Join-Path $env:USERPROFILE '.config\opencode\skills' },
-  @{ id='codex';          global=Join-Path $env:USERPROFILE '.codex\skills' },
-  @{ id='claude-code';    global=Join-Path $env:USERPROFILE '.claude\skills' },
-  @{ id='cursor';         global=Join-Path $env:USERPROFILE '.cursor\rules' },
-  @{ id='windsurf';       global=Join-Path $env:USERPROFILE '.windsurf\rules' },
-  @{ id='gemini-cli';     global=Join-Path $env:USERPROFILE '.gemini\skills' },
-  @{ id='github-copilot'; global=Join-Path $env:USERPROFILE '.config\github-copilot\skills' },
-  @{ id='cline';          global=Join-Path $env:USERPROFILE '.cline\rules' },
-  @{ id='roo-code';       global=Join-Path $env:USERPROFILE '.roo\rules' }
+  @{ id='opencode';       global=(P $HomeDir '.config' 'opencode' 'skills') },
+  @{ id='codex';          global=(P $HomeDir '.codex' 'skills') },
+  @{ id='claude-code';    global=(P $HomeDir '.claude' 'skills') },
+  @{ id='cursor';         global=(P $HomeDir '.cursor' 'rules') },
+  @{ id='windsurf';       global=(P $HomeDir '.windsurf' 'rules') },
+  @{ id='gemini-cli';     global=(P $HomeDir '.gemini' 'skills') },
+  @{ id='github-copilot'; global=(P $HomeDir '.config' 'github-copilot' 'skills') },
+  @{ id='cline';          global=(P $HomeDir '.cline' 'rules') },
+  @{ id='roo-code';       global=(P $HomeDir '.roo' 'rules') }
 )
 function GlobalFor($id){
   foreach($a in $agents){ if($a.id -eq $id){ return $a.global } }
-  return (Join-Path $env:USERPROFILE ('skills\' + $id))
+  return (P $HomeDir '.config' $id 'skills')
 }
 function DestFor($id,$base,$project,$scope){
   if($scope -eq 'global'){ return Join-Path $base 'project-counsel' }
-  if($id -eq 'opencode')       { return Join-Path $project '.opencode\skills\project-counsel' }
-  if($id -eq 'codex')          { return Join-Path $project '.codex\skills\project-counsel' }
-  if($id -eq 'claude-code')    { return Join-Path $project '.claude\skills\project-counsel' }
-  if($id -eq 'cursor')         { return Join-Path $project '.cursor\rules\project-counsel' }
-  if($id -eq 'windsurf')       { return Join-Path $project '.windsurf\rules\project-counsel' }
-  if($id -eq 'gemini-cli')     { return Join-Path $project '.gemini\skills\project-counsel' }
-  if($id -eq 'github-copilot') { return Join-Path $project '.github\skills\project-counsel' }
-  if($id -eq 'cline')          { return Join-Path $project '.cline\rules\project-counsel' }
-  if($id -eq 'roo-code')       { return Join-Path $project '.roo\rules\project-counsel' }
-  return Join-Path $project 'project-counsel'
+  if($id -eq 'opencode')       { return P $project '.opencode' 'skills' 'project-counsel' }
+  if($id -eq 'codex')          { return P $project '.codex' 'skills' 'project-counsel' }
+  if($id -eq 'claude-code')    { return P $project '.claude' 'skills' 'project-counsel' }
+  if($id -eq 'cursor')         { return P $project '.cursor' 'rules' 'project-counsel' }
+  if($id -eq 'windsurf')       { return P $project '.windsurf' 'rules' 'project-counsel' }
+  if($id -eq 'gemini-cli')     { return P $project '.gemini' 'skills' 'project-counsel' }
+  if($id -eq 'github-copilot') { return P $project '.github' 'skills' 'project-counsel' }
+  if($id -eq 'cline')          { return P $project '.cline' 'rules' 'project-counsel' }
+  if($id -eq 'roo-code')       { return P $project '.roo' 'rules' 'project-counsel' }
+  return P $project '.agents' $id 'project-counsel'
 }
 
 Log "PROJECT COUNSEL - UNINSTALL"
-$targets = @()
+$targets = New-Object System.Collections.ArrayList
+$seen = @{}
+function Add-Target($d){
+  if((Test-Path $d) -and (-not $seen.ContainsKey($d))){
+    $seen[$d] = $true
+    [void]$targets.Add($d)
+  }
+}
 foreach($a in $agents){
   if($Agent -and $Agent -ne $a.id){ continue }
-  $d = DestFor $a.id (GlobalFor $a.id) $Project $scope
-  if(Test-Path $d){ $targets += $d }
+  Add-Target (DestFor $a.id (GlobalFor $a.id) $Project $scope)
 }
 if($Agent){
   $known = $false
   foreach($a in $agents){ if($a.id -eq $Agent){ $known = $true } }
   if(-not $known -and $Agent -match '^[a-z0-9][a-z0-9-]*$'){
     if($scope -eq 'global'){
-      $d = Join-Path (Join-Path (Join-Path $env:USERPROFILE '.config') $Agent) 'skills\project-counsel'
+      Add-Target (P $HomeDir '.config' $Agent 'skills' 'project-counsel')
     } else {
-      $d = Join-Path $Project ('.agents\' + $Agent + '\project-counsel')
+      Add-Target (P $Project '.agents' $Agent 'project-counsel')
     }
-    if(Test-Path $d){ $targets += $d }
+  }
+} else {
+  # Any agent installed via the generic fallback (extra or custom ids).
+  if($scope -ne 'local'){
+    $cfg = P $HomeDir '.config'
+    if(Test-Path $cfg){
+      foreach($g in @(Get-ChildItem $cfg -Directory -ErrorAction SilentlyContinue)){
+        Add-Target (P $g.FullName 'skills' 'project-counsel')
+      }
+    }
+  }
+  if($scope -ne 'global'){
+    $base = P $Project '.agents'
+    if(Test-Path $base){
+      foreach($g in @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue)){
+        Add-Target (P $g.FullName 'project-counsel')
+      }
+    }
   }
 }
 if($targets.Count -eq 0){ Log "No Project Counsel installation found."; exit 0 }
@@ -72,7 +108,7 @@ foreach($d in $targets){
     Remove-Item $d -Recurse -Force
     Log "Removed: $d"
     if($d -match '[\\/]\.codex[\\/]skills[\\/]project-counsel$'){
-      $adir = Join-Path (Split-Path -Parent (Split-Path -Parent $d)) 'agents'
+      $adir = P (Split-Path -Parent (Split-Path -Parent $d)) 'agents'
       $marker = Join-Path $adir '.pc-managed-openai-yaml'
       if(Test-Path $marker){
         $yaml = Join-Path $adir 'openai.yaml'

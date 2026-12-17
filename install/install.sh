@@ -1,9 +1,25 @@
 #!/usr/bin/env bash
-# Project Counsel — universal installer (Linux / macOS)
+# Project Counsel — universal installer (Linux / macOS / Git Bash / WSL)
 # Safe by default: previews paths, backs up existing installs, never touches
 # unrelated config. Companion installation is user-controlled and uses each
 # companion's official documented integration (never silent downloads).
 set -euo pipefail
+
+# Re-exec under bash when launched via `sh install.sh` (bashisms below).
+if [ -z "${BASH_VERSION:-}" ]; then
+  exec bash "$0" "$@"
+fi
+
+# HOME is always set on macOS/Linux; fall back to USERPROFILE (Git Bash) or ~.
+if [ -z "${HOME:-}" ]; then
+  if [ -n "${USERPROFILE:-}" ]; then
+    HOME="$USERPROFILE"
+  else
+    HOME="$(cd ~ 2>/dev/null && pwd || true)"
+  fi
+fi
+[ -n "${HOME:-}" ] || { printf '[PC] ERROR: HOME is not set\n' >&2; exit 1; }
+export HOME
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="$(tr -d '[:space:]' < "$SRC/VERSION")"
@@ -23,10 +39,10 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --local)     SCOPE="local"; shift ;;
     --global)    SCOPE="global"; shift ;;
-    --agent)     AGENT="${2:-}"; shift 2 ;;
+    --agent)     [ $# -ge 2 ] || { err "--agent requires a value"; exit 1; }; AGENT="$2"; shift 2 ;;
     --all)       ALL=1; shift ;;
-    --project)   PROJECT="${2:-}"; shift 2 ;;
-    --companions) COMPANIONS="${2:-}"; shift 2 ;;
+    --project)   [ $# -ge 2 ] || { err "--project requires a value"; exit 1; }; PROJECT="$2"; shift 2 ;;
+    --companions) [ $# -ge 2 ] || { err "--companions requires a value"; exit 1; }; COMPANIONS="$2"; shift 2 ;;
     --yes)       ASSUME_YES=1; shift ;;
     --update)    UPDATE=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
@@ -77,8 +93,12 @@ EOF
 fi
 
 if [ "$UNINSTALL" -eq 1 ]; then
-  exec bash "$SRC/install/uninstall.sh" ${SCOPE:+--$SCOPE} ${AGENT:+--agent "$AGENT"} \
-       ${PROJECT:+--project "$PROJECT"} ${ASSUME_YES:+--yes}
+  uargs=()
+  [ -n "$SCOPE" ] && uargs+=("--$SCOPE")
+  [ -n "$AGENT" ] && uargs+=("--agent" "$AGENT")
+  [ -n "$PROJECT" ] && uargs+=("--project" "$PROJECT")
+  [ "$ASSUME_YES" -eq 1 ] && uargs+=("--yes")
+  exec "$BASH" "$SRC/install/uninstall.sh" ${uargs[@]+"${uargs[@]}"}
 fi
 
 # ---- agent catalog ---------------------------------------------------------
@@ -126,25 +146,38 @@ EXTRA_AGENTS=(
   "codebuff|codebuff"
 )
 
+# Resolve an external command on PATH (ignores shell keywords/builtins such as
+# `continue`), including .exe/.cmd/.bat shims under Git Bash.
+has_cmd() {
+  type -P "$1" >/dev/null 2>&1 && return 0
+  if [ "${OS:-}" = "Windows_NT" ]; then
+    local ext
+    for ext in .exe .cmd .bat; do
+      type -P "$1$ext" >/dev/null 2>&1 && return 0
+    done
+  fi
+  return 1
+}
+
 detect_agents() {
   local out=""
   for row in "${AGENTS[@]}"; do
     local id="${row%%|*}"
     case "$id" in
-      opencode)   command -v opencode >/dev/null 2>&1 && out="$out $id" ;;
-      codex)      command -v codex >/dev/null 2>&1 && out="$out $id" ;;
-      claude-code)command -v claude >/dev/null 2>&1 && out="$out $id" ;;
-      cursor)     command -v cursor >/dev/null 2>&1 && out="$out $id" ;;
-      windsurf)   [ -d "$HOME/.codex" ] && out="$out $id" ;;
-      gemini-cli) command -v gemini >/dev/null 2>&1 && out="$out $id" ;;
-      github-copilot) command -v copilot >/dev/null 2>&1 && out="$out $id" ;;
+      opencode)   { has_cmd opencode || [ -d "$HOME/.config/opencode" ] || [ -d "$HOME/.opencode" ]; } && out="$out $id" ;;
+      codex)      { has_cmd codex || [ -d "$HOME/.codex" ]; } && out="$out $id" ;;
+      claude-code){ has_cmd claude || [ -d "$HOME/.claude" ]; } && out="$out $id" ;;
+      cursor)     { has_cmd cursor || [ -d "$HOME/.cursor" ]; } && out="$out $id" ;;
+      windsurf)   [ -d "$HOME/.windsurf" ] && out="$out $id" ;;
+      gemini-cli) { has_cmd gemini || [ -d "$HOME/.gemini" ]; } && out="$out $id" ;;
+      github-copilot) { has_cmd copilot || [ -d "$HOME/.config/github-copilot" ]; } && out="$out $id" ;;
       cline)      [ -d "$HOME/.cline" ] && out="$out $id" ;;
       roo-code)   [ -d "$HOME/.roo" ] && out="$out $id" ;;
     esac
   done
   for row in "${EXTRA_AGENTS[@]}"; do
     local id="${row%%|*}" cmd="${row##*|}"
-    command -v "$cmd" >/dev/null 2>&1 && out="$out $id"
+    has_cmd "$cmd" && out="$out $id"
   done
   printf '%s' "$out"
 }
@@ -490,9 +523,11 @@ detect_cloudflare() {
   return 1
 }
 detect_plannotator() {
-  local exe d
-  exe="$(command -v plannotator 2>/dev/null || true)"
-  [ -n "$exe" ] && { printf '%s' "$exe"; return 0; }
+  local exe="" d name
+  for name in plannotator plannotator.exe plannotator.cmd plannotator.bat; do
+    exe="$(type -P "$name" 2>/dev/null || true)"
+    [ -n "$exe" ] && { printf '%s' "$exe"; return 0; }
+  done
   for d in "$HOME/.plannotator" "$PROJECT/.plannotator" "$HOME/.config/plannotator" "$PROJECT/.config/plannotator"; do
     [ -e "$d" ] && { printf '%s' "$d"; return 0; }
   done
@@ -526,7 +561,7 @@ else
   case "$c" in
     1|3) TARGETS="$(detect_agents)" ;;
     2)
-      echo "Supported: ${AGENTS[*]%%|*}"
+      echo "Supported: $(for row in "${AGENTS[@]}"; do printf '%s ' "${row%%|*}"; done)"
       read -r -p "Agent id(s), space separated: " TARGETS ;;
     *) die "Invalid choice" ;;
   esac

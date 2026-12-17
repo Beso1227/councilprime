@@ -47,9 +47,21 @@ jobs:
         if: runner.os != 'Windows'
         run: bash -n install/install.sh install/uninstall.sh
 
-      - name: PowerShell syntax
-        if: runner.os == 'Windows'
+      - name: PowerShell 7 syntax
         shell: pwsh
+        run: |
+          $errors = $null
+          foreach ($f in @('install/install.ps1', 'install/uninstall.ps1')) {
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+            }
+          }
+
+      - name: Windows PowerShell 5.1 syntax
+        if: runner.os == 'Windows'
+        shell: powershell
         run: |
           $errors = $null
           foreach ($f in @('install/install.ps1', 'install/uninstall.ps1')) {
@@ -66,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v7
 
@@ -74,8 +86,8 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Install, status, update, rollback, uninstall (Linux)
-        if: runner.os == 'Linux'
+      - name: Install, status, update, rollback, uninstall (Linux / macOS)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           tmp="$(mktemp -d)"
@@ -89,6 +101,18 @@ jobs:
           node bin/project-counsel.js --rollback --local --agent opencode --yes --project "$tmp/proj"
           node bin/project-counsel.js --uninstall --local --agent opencode --yes --project "$tmp/proj"
           test ! -e "$tmp/proj/.opencode/skills/project-counsel"
+          # Generic fallback id for any unlisted agent.
+          node bin/project-counsel.js --local --agent my-custom-agent --companions none --yes --project "$tmp/proj"
+          test -f "$tmp/proj/.agents/my-custom-agent/project-counsel/SKILL.md"
+          node bin/project-counsel.js --uninstall --local --agent my-custom-agent --yes --project "$tmp/proj"
+          test ! -e "$tmp/proj/.agents/my-custom-agent/project-counsel"
+          # Global scope plus Codex implicit-invocation config.
+          node bin/project-counsel.js --global --agent codex --companions none --yes
+          test -f "$HOME/.codex/skills/project-counsel/SKILL.md"
+          test -f "$HOME/.codex/agents/openai.yaml"
+          node bin/project-counsel.js --uninstall --global --agent codex --yes
+          test ! -e "$HOME/.codex/skills/project-counsel"
+          test ! -e "$HOME/.codex/agents/openai.yaml"
 
       - name: Install, status, update, rollback, uninstall (Windows)
         if: runner.os == 'Windows'
@@ -106,3 +130,33 @@ jobs:
           node bin/project-counsel.js --rollback --local --agent opencode --yes --project $proj
           node bin/project-counsel.js --uninstall --local --agent opencode --yes --project $proj
           if (Test-Path (Join-Path $proj '.opencode\skills\project-counsel')) { exit 1 }
+          node bin/project-counsel.js --local --agent my-custom-agent --companions none --yes --project $proj
+          if (-not (Test-Path (Join-Path $proj '.agents\my-custom-agent\project-counsel\SKILL.md'))) { exit 1 }
+          node bin/project-counsel.js --uninstall --local --agent my-custom-agent --yes --project $proj
+          if (Test-Path (Join-Path $proj '.agents\my-custom-agent\project-counsel')) { exit 1 }
+          node bin/project-counsel.js --global --agent claude-code --companions none --yes
+          if (-not (Test-Path (Join-Path $env:USERPROFILE '.claude\skills\project-counsel\SKILL.md'))) { exit 1 }
+          node bin/project-counsel.js --uninstall --global --agent claude-code --yes
+          if (Test-Path (Join-Path $env:USERPROFILE '.claude\skills\project-counsel')) { exit 1 }
+
+      - name: PowerShell 7 installer smoke (Linux / macOS)
+        if: runner.os != 'Windows'
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP 'pc-pwsh-smoke'
+          New-Item -ItemType Directory -Force -Path (Join-Path $tmp 'home'), (Join-Path $tmp 'proj') | Out-Null
+          Remove-Item Env:USERPROFILE -ErrorAction SilentlyContinue
+          $env:HOME = Join-Path $tmp 'home'
+          $proj = Join-Path $tmp 'proj'
+          & pwsh -NoProfile -File install/install.ps1 -Local -Agent codex -Companions none -Yes -Project $proj
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path (Join-Path $proj '.codex/skills/project-counsel/SKILL.md'))) { exit 1 }
+          if (-not (Test-Path (Join-Path $proj '.codex/agents/openai.yaml'))) { exit 1 }
+          & pwsh -NoProfile -File install/install.ps1 -Update -Local -Agent codex -Companions none -Yes -Project $proj
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & pwsh -NoProfile -File install/install.ps1 -Rollback -Local -Agent codex -Yes -Project $proj
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & pwsh -NoProfile -File install/install.ps1 -Uninstall -Local -Agent codex -Yes -Project $proj
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path (Join-Path $proj '.codex/skills/project-counsel')) { exit 1 }
+          if (Test-Path (Join-Path $proj '.codex/agents/openai.yaml')) { exit 1 }

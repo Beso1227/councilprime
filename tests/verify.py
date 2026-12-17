@@ -99,6 +99,8 @@ binjs = read("bin/project-counsel.js")
 ok("bin has node shebang", binjs.startswith("#!/usr/bin/env node"))
 ok("bin wraps both installers", "install.ps1" in binjs and "install.sh" in binjs)
 ok("bin maps CLI flags", "--companions" in binjs and "-Companions" in binjs)
+for tok in ["Windows", "macOS", "Linux", "powershell.exe", "pwsh", "bash"]:
+    ok(f"bin documents cross-platform shell '{tok}'", tok in binjs)
 
 # 6. Compatibility matrix honest statuses
 matrix = read("docs/compatibility-matrix.md")
@@ -129,7 +131,26 @@ ok("install.ps1 detects existing companions",
    "Detect-Cloudflare" in inst_ps and "Detect-Plannotator" in inst_ps and "existing" in inst_ps)
 ok("CLI documents existing companion option", "existing" in binjs)
 ok("README documents existing companion option", "existing" in read("README.md"))
-ok("uninstallers refuse unknown dirs", "Refusing to remove unrecognized" in read("install/uninstall.sh") or "Refusing" in read("install/uninstall.ps1"))
+uninst_sh = read("install/uninstall.sh")
+uninst_ps = read("install/uninstall.ps1")
+ok("uninstallers refuse unknown dirs", "Refusing to remove unrecognized" in uninst_sh or "Refusing" in uninst_ps)
+ok("install.sh has HOME/USERPROFILE fallback", "USERPROFILE" in inst_sh and "HOME" in inst_sh)
+ok("uninstall.sh has HOME/USERPROFILE fallback", "USERPROFILE" in uninst_sh and "HOME" in uninst_sh)
+ok("install.ps1 resolves home from USERPROFILE/HOME",
+   "$env:USERPROFILE" in inst_ps and "$env:HOME" in inst_ps and "$HomeDir" in inst_ps)
+ok("uninstall.ps1 resolves home from USERPROFILE/HOME",
+   "$env:USERPROFILE" in uninst_ps and "$env:HOME" in uninst_ps and "$HomeDir" in uninst_ps)
+ok("PowerShell scripts use OS path-joining helper",
+   "function P {" in inst_ps and "function P {" in uninst_ps)
+ok("PowerShell scripts avoid literal backslash skill paths",
+   "\\skills\\project-counsel" not in inst_ps and "\\skills\\project-counsel" not in uninst_ps)
+ok("bash scripts detect Windows command shims", "has_cmd" in inst_sh and "Windows_NT" in inst_sh)
+ok("bash agent detection ignores shell builtins", "type -P" in inst_sh)
+ok("PowerShell agent detection uses applications only",
+   "Get-Command $a.cmd -CommandType Application" in inst_ps)
+ok("bash backup keys have cross-platform hash fallbacks",
+   all(x in inst_sh for x in ["sha256sum", "shasum", "openssl"]))
+ok("bash scripts are re-exec safe under sh", "BASH_VERSION" in inst_sh and "BASH_VERSION" in uninst_sh)
 
 # 8b. Update system
 ver = read("VERSION").strip()
@@ -150,7 +171,8 @@ ok("install.sh rollback implemented", "ROLLBACK" in inst_sh and "pc-rollback-tmp
 ok("install.ps1 rollback implemented", "$Rollback" in inst_ps and "pc-rollback-tmp" in inst_ps)
 ok("install.sh refuses non-PC dirs on update", "Refusing to replace unrecognized" in inst_sh)
 ok("install.ps1 refuses non-PC dirs on update", "Refusing to replace unrecognized" in inst_ps)
-ok("installers agree on windsurf global path", "$HOME/.windsurf/rules" in inst_sh and ".windsurf\\rules" in inst_ps)
+ok("installers agree on windsurf global path",
+   "$HOME/.windsurf/rules" in inst_sh and "(P $HomeDir '.windsurf' 'rules')" in inst_ps)
 ok("bin maps update flags", all(x in binjs for x in ["-Status", "-CheckUpdate", "-Rollback", "-Offline"]))
 ok("bin has no pnpm example", "pnpm" not in binjs.lower())
 readme = read("README.md")
@@ -175,6 +197,16 @@ for aid in ["aider", "kiro", "generic", "opencode", "codebuff"]:
 for a in adapters:
     txt = a.read_text(encoding="utf-8", errors="replace")
     ok(f"adapter points to canonical: {a.name}", "SKILL.md" in txt)
+adapter_ids = sorted(a.stem for a in adapters if a.stem != "generic")
+ok("33 named adapters plus generic fallback", len(adapter_ids) == 33 and (ROOT / "adapters" / "generic.md").is_file(),
+   f"named={len(adapter_ids)}")
+ok("agent-support.md lists every named adapter", all(f"`{aid}`" in support_doc for aid in adapter_ids))
+ok("install.sh catalog lists every named adapter", all(f'"{aid}|' in inst_sh for aid in adapter_ids))
+ok("install.ps1 catalog lists every named adapter", all(f"id='{aid}'" in inst_ps for aid in adapter_ids))
+ok("uninstall.ps1 resolves generic fallback agents",
+   ".agents" in uninst_ps and ".config" in uninst_ps and "project-counsel" in uninst_ps)
+ok("uninstall.sh resolves generic fallback agents",
+   ".agents" in uninst_sh and ".config" in uninst_sh and "project-counsel" in uninst_sh)
 
 # 10. Scope selector options
 sel = read("assets/audit-selector.md")
@@ -203,8 +235,18 @@ for f in [".gitattributes", ".editorconfig", ".github/workflows/ci.yml",
     ok(f"repo file present: {f}", (ROOT / f).is_file())
 ci = read(".github/workflows/ci.yml")
 ok("CI runs verifier and installer smoke", "tests/verify.py" in ci and "--rollback" in ci)
-ok("CI matrix covers Linux and Windows", "ubuntu-latest" in ci and "windows-latest" in ci)
+ok("CI matrix covers Linux, Windows, and macOS",
+   "ubuntu-latest" in ci and "windows-latest" in ci and "macos-latest" in ci)
+ok("CI runs PowerShell 7 installer smoke on Unix", "PowerShell 7 installer smoke" in ci)
+ok("CI checks PowerShell syntax on all OSes",
+   "PowerShell 7 syntax" in ci and "Windows PowerShell 5.1 syntax" in ci)
+ok("CI smoke tests generic fallback agent", "my-custom-agent" in ci)
 ok("CI uses least-privilege permissions", "permissions:" in ci and "contents: read" in ci)
+matrix_doc = read("docs/compatibility-matrix.md")
+for tok in ["Windows", "macOS", "Linux", "PowerShell 7", "unverified", "ubuntu-latest", "macos-latest", "windows-latest"]:
+    ok(f"compatibility-matrix covers platform token '{tok}'", tok in matrix_doc)
+for tok in ["Platforms and shells", "Windows", "macOS", "Linux", "pwsh", "Git Bash", "WSL", "USERPROFILE"]:
+    ok(f"INSTALLATION.md covers platform token '{tok}'", tok in inst_doc)
 pkg_obj = json.loads(read("package.json"))
 ok("package has author and repository metadata",
    "author" in pkg_obj and "repository" in pkg_obj and "bugs" in pkg_obj)
@@ -228,6 +270,10 @@ for b in badge_files:
             ok(f"badge SVG is valid XML: {b}", True)
         except ET.ParseError as e:
             ok(f"badge SVG is valid XML: {b}", False, str(e))
+        btxt = p.read_text(encoding="utf-8", errors="replace")
+        if b != "banner.svg":
+            ok(f"badge uses label icon instead of dot: {b}",
+               'class="icon"' in btxt and '<circle cx="23" cy="22" r="4"' not in btxt)
 readme_all = read("README.md")
 ok("README uses futuristic banner", "badges/banner.svg" in readme_all)
 ok("README links all custom badges",
@@ -256,6 +302,8 @@ if render_script.is_file():
     src = render_script.read_text(encoding="utf-8", errors="replace")
     ok("dynamic badge renderer matches dark pill design",
        'rx="13"' in src and "#0b1220" in src and "linearGradient" in src)
+    ok("dynamic badge renderer uses label icons",
+       'class="icon"' in src and "ICONS" in src and '<circle cx="23" cy="22" r="4" fill="{dot}"/>' not in src)
 sp_svg = ROOT / ".github" / "badges" / "social-preview.svg"
 sp_png = ROOT / ".github" / "badges" / "social-preview.png"
 ok("social preview SVG exists", sp_svg.is_file())

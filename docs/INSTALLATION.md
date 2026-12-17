@@ -19,15 +19,38 @@ version instead of a cached one.
 The npm package only delivers the CLI wrapper. All installation logic stays in
 `install/install.sh` and `install/install.ps1`.
 
+## Platforms and shells
+
+- **Windows**: the Node CLI runs PowerShell (`powershell.exe`, Windows
+  PowerShell 5.1+), falling back to `pwsh` and then Git Bash `bash` if needed.
+  Direct: `powershell -ExecutionPolicy Bypass -File install\install.ps1`.
+- **macOS / Linux**: the Node CLI runs `bash` (`install/install.sh`), falling
+  back to PowerShell 7 (`pwsh`) if bash is unavailable. The scripts are
+  compatible with macOS system bash 3.2 and use `sha256sum`, `shasum`, or
+  `openssl` for backup keys, whichever exists.
+- **Other OSes**: works when Node.js 18+ and either `bash` or PowerShell 7
+  (`pwsh`) are installed; `install.ps1` runs anywhere `pwsh` runs.
+- **Home directory and paths**: `USERPROFILE` on Windows, `HOME` on
+  macOS/Linux (with the other as fallback); paths use the host separator.
+- **Git Bash / WSL**: the bash scripts resolve Windows `.exe`/`.cmd`/`.bat`
+  shims when detecting agents and fall back to `USERPROFILE` if `HOME` is unset.
+
+CI smoke tests cover `ubuntu-latest`, `macos-latest`, and `windows-latest`,
+including PowerShell 7 installer smoke on Linux/macOS.
+
 ## Direct scripts
 
-Linux / macOS:
+Linux / macOS / Git Bash / WSL:
 ```bash
 bash install/install.sh
 ```
 Windows (PowerShell):
 ```powershell
 powershell -ExecutionPolicy Bypass -File install\install.ps1
+```
+PowerShell 7 (any OS):
+```powershell
+pwsh -NoProfile -File install/install.ps1
 ```
 
 The installer walks through agent selection, scope, companions, an installation
@@ -43,7 +66,8 @@ bash install/install.sh --global --all --companions both --yes
 bash install/install.sh --local --project /path/to/repo --agent codex --yes
 ```
 PowerShell equivalents use `-Local`, `-Global`, `-Agent`, `-All`, `-Project`,
-`-Companions`, `-Yes`.
+`-Companions`, `-Yes`; on any OS with PowerShell 7 run
+`pwsh -NoProfile -File install/install.ps1 ...`.
 
 ## Options
 `--local` / `--global` (scope), `--agent NAME`, `--all`, `--project PATH`,

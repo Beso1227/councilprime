@@ -15,7 +15,7 @@
   </defs>
   <rect x="1" y="1" width="178" height="42" rx="13" fill="url(#bg)" stroke="url(#edge)" stroke-width="1.5"/>
   <rect x="10" y="3" width="160" height="1" rx="0.5" fill="#ffffff" opacity="0.08"/>
-  <circle cx="23" cy="22" r="4" fill="#22d3ee"/>
+  <g class="icon" fill="none" stroke="#22d3ee" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="17.5" y="19" width="11" height="8" rx="2.2"/><path d="M23 19v-3M16 22.5v1.5M30 22.5v1.5"/><circle cx="23" cy="15.5" r="1.1" fill="#22d3ee" stroke="none"/><circle cx="20.3" cy="23" r="1" fill="#22d3ee" stroke="none"/><circle cx="25.7" cy="23" r="1" fill="#22d3ee" stroke="none"/></g>
   <text x="36" y="26" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="1.2" fill="#94a3b8">AGENTS</text>
   <line x1="102" y1="12" x2="102" y2="32" stroke="#334155" stroke-width="1"/>
   <text x="114" y="27" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" letter-spacing="1" fill="url(#val)">34</text>

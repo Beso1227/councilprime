@@ -45,10 +45,24 @@ Full policy and rationale: [`docs/agent-support.md`](agent-support.md).
 | Any other agent | Generic adapter / labeled fallback | Host-dependent | Unverified | Unverified | Unverified |
 
 ## Platform support for installers
-- Linux: `install/install.sh` / `install/uninstall.sh` (bash).
-- macOS: the same shell scripts.
-- Windows: `install/install.ps1` / `install/uninstall.ps1` (PowerShell).
-- npm delivery: `npx project-counsel ...` on Node.js 18+.
+- Linux: `install/install.sh` / `install/uninstall.sh` (bash); the Node CLI
+  uses `bash` and falls back to PowerShell 7 (`pwsh`) if bash is unavailable.
+- macOS: the same bash scripts (compatible with system bash 3.2); the Node CLI
+  uses `bash` and falls back to `pwsh` if bash is unavailable.
+- Windows: `install/install.ps1` / `install/uninstall.ps1` (Windows PowerShell
+  5.1+ and PowerShell 7); the Node CLI prefers `powershell.exe`, then `pwsh`,
+  then Git Bash `bash` when available.
+- Other OSes: supported when Node.js 18+ and either `bash` or PowerShell 7
+  (`pwsh`) are installed; `install.ps1` runs anywhere `pwsh` is available.
+- npm delivery: `npx project-counsel ...` on Node.js 18+ (Windows, macOS, Linux).
+- All 33 named adapters plus the generic fallback are OS-independent Markdown;
+  the installers build paths with the host separator and resolve the home
+  directory from `USERPROFILE` (Windows) or `HOME` (macOS/Linux).
+
+Automated installer smoke tests run in CI on `ubuntu-latest`, `macos-latest`,
+and `windows-latest`, plus PowerShell 7 installer smoke on Linux/macOS. Host
+agent activation remains **unverified** (see the table above); OS installer
+support does not imply a specific agent runtime was tested.
 
 ## Legend
 - **Verified** — tested on a stated host/version; record version and date.

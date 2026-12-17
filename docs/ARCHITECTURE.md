@@ -24,7 +24,7 @@ Project Counsel/
 │   ├── persistent-memory.md
 │   ├── traceability.md           # PC-F/P/T/U/V/R IDs
 │   └── post-implementation-verification.md
-├── adapters/                     # 34 thin host mappings + generic fallback
+├── adapters/                     # 33 named host mappings + generic fallback (34 files)
 │   ├── opencode, codex, claude-code, cursor, windsurf, gemini-cli,
 │   │   github-copilot, cline, roo-code
 │   ├── aider, continue, sourcegraph-cody, tabnine, amazon-q, jetbrains-junie,
@@ -39,7 +39,7 @@ Project Counsel/
 ├── config/
 │   ├── agents/openai.yaml        # Codex implicit invocation
 │   └── invocation-tests.yaml     # representative prompts
-├── install/                      # Safe installers/uninstallers (sh + ps1)
+├── install/                      # Cross-OS installers/uninstallers (bash + PowerShell 5.1/7)
 ├── tests/                        # Static verifier + invocation prompts
 └── docs/                         # Compatibility matrix, installation, architecture
 ```

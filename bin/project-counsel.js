@@ -14,6 +14,10 @@ const HELP = `Project Counsel v${VERSION}
 
 Install the Project Counsel skill into a supported coding agent.
 
+Platforms: Windows, macOS, Linux; other OSes work when bash or PowerShell 7
+(pwsh) is available alongside Node.js 18+. The CLI picks PowerShell on Windows
+and bash on macOS/Linux, falling back to the other shell when needed.
+
 Usage:
   npx project-counsel [options]
   npx project-counsel@latest [options]   (force newest published version)
@@ -95,15 +99,40 @@ function toPowerShellArgs(args) {
 }
 
 const isWindows = process.platform === 'win32';
-const command = isWindows ? 'powershell.exe' : 'bash';
-const script = path.join(ROOT, 'install', isWindows ? 'install.ps1' : 'install.sh');
-const args = isWindows
-  ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...toPowerShellArgs(argv)]
-  : [script, ...argv];
+const scriptSh = path.join(ROOT, 'install', 'install.sh');
+const scriptPs = path.join(ROOT, 'install', 'install.ps1');
+const psArgs = isWindows
+  ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPs, ...toPowerShellArgs(argv)]
+  : ['-NoProfile', '-File', scriptPs, ...toPowerShellArgs(argv)];
 
-const result = spawnSync(command, args, { stdio: 'inherit', cwd: process.cwd() });
-if (result.error) {
-  process.stderr.write(`[PC] Could not run the installer: ${result.error.message}\n`);
-  process.exit(1);
+// Ordered fallback chain so the CLI works across Windows, macOS, Linux, WSL,
+// Git Bash, PowerShell 5.1, and PowerShell 7 (pwsh) without hard failures.
+const candidates = [];
+if (isWindows) {
+  candidates.push({ command: 'powershell.exe', args: psArgs });
+  candidates.push({ command: 'pwsh', args: psArgs });
+  candidates.push({ command: 'pwsh.exe', args: psArgs });
+  candidates.push({ command: 'bash', args: [scriptSh.replace(/\\/g, '/'), ...argv] });
+} else {
+  candidates.push({ command: 'bash', args: [scriptSh, ...argv] });
+  candidates.push({ command: 'pwsh', args: psArgs });
+  candidates.push({ command: 'pwsh.exe', args: psArgs });
 }
-process.exit(result.status == null ? 1 : result.status);
+
+for (const candidate of candidates) {
+  const result = spawnSync(candidate.command, candidate.args, { stdio: 'inherit', cwd: process.cwd() });
+  if (result.error) {
+    if (result.error.code === 'ENOENT') {
+      continue;
+    }
+    process.stderr.write(`[PC] Could not run the installer (${candidate.command}): ${result.error.message}\n`);
+    process.exit(1);
+  }
+  process.exit(result.status == null ? 1 : result.status);
+}
+
+process.stderr.write(
+  `[PC] Could not run the installer: no supported shell found (tried ${candidates.map((c) => c.command).join(', ')}).\n` +
+  '[PC] Install bash or PowerShell 7 (pwsh), or run the installer script directly from install/.\n'
+);
+process.exit(1);

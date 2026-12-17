@@ -1,8 +1,23 @@
 #!/usr/bin/env bash
-# Project Counsel — safe uninstaller (Linux / macOS)
+# Project Counsel — safe uninstaller (Linux / macOS / Git Bash / WSL)
 # Removes only Project Counsel-owned files. Never deletes shared parent dirs,
 # user-managed skills, or unrelated configuration. Companions are separate.
 set -euo pipefail
+
+# Re-exec under bash when launched via `sh uninstall.sh` (bashisms below).
+if [ -z "${BASH_VERSION:-}" ]; then
+  exec bash "$0" "$@"
+fi
+
+if [ -z "${HOME:-}" ]; then
+  if [ -n "${USERPROFILE:-}" ]; then
+    HOME="$USERPROFILE"
+  else
+    HOME="$(cd ~ 2>/dev/null && pwd || true)"
+  fi
+fi
+[ -n "${HOME:-}" ] || { printf '[PC] ERROR: HOME is not set\n' >&2; exit 1; }
+export HOME
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCOPE="local"; AGENT=""; PROJECT="$PWD"; YES=0
@@ -10,8 +25,8 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --local) SCOPE="local"; shift ;;
     --global) SCOPE="global"; shift ;;
-    --agent) AGENT="${2:-}"; shift 2 ;;
-    --project) PROJECT="${2:-}"; shift 2 ;;
+    --agent) [ $# -ge 2 ] || { printf '[PC] ERROR: --agent requires a value\n' >&2; exit 1; }; AGENT="$2"; shift 2 ;;
+    --project) [ $# -ge 2 ] || { printf '[PC] ERROR: --project requires a value\n' >&2; exit 1; }; PROJECT="$2"; shift 2 ;;
     --yes) YES=1; shift ;;
     *) shift ;;
   esac
@@ -52,21 +67,39 @@ dest_for(){
 
 log "PROJECT COUNSEL — UNINSTALL"
 targets=()
+add_target() {
+  local d="$1" existing
+  [ -e "$d" ] || return 0
+  for existing in ${targets[@]+"${targets[@]}"}; do [ "$existing" = "$d" ] && return 0; done
+  targets+=("$d")
+}
 for row in "${AGENTS[@]}"; do
   id="${row%%|*}"; base="${row#*|}"
   if [ -n "$AGENT" ] && [ "$AGENT" != "$id" ]; then continue; fi
-  d="$(dest_for "$id" "$base")"
-  [ -e "$d" ] && targets+=("$d")
+  add_target "$(dest_for "$id" "$base")"
 done
 
 # Generic fallback ids (including any unlisted agent).
 if [ -n "$AGENT" ] && ! is_catalog_agent "$AGENT" && [[ "$AGENT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
   if [ "$SCOPE" = "global" ]; then
-    d="$HOME/.config/$AGENT/skills/project-counsel"
+    add_target "$HOME/.config/$AGENT/skills/project-counsel"
   else
-    d="$PROJECT/.agents/$AGENT/project-counsel"
+    add_target "$PROJECT/.agents/$AGENT/project-counsel"
   fi
-  [ -e "$d" ] && targets+=("$d")
+fi
+
+# Any agent installed via the generic fallback (extra or custom ids).
+if [ -z "$AGENT" ]; then
+  if [ "$SCOPE" != "local" ]; then
+    shopt -s nullglob
+    for d in "$HOME"/.config/*/skills/project-counsel; do add_target "$d"; done
+    shopt -u nullglob
+  fi
+  if [ "$SCOPE" != "global" ]; then
+    shopt -s nullglob
+    for d in "$PROJECT"/.agents/*/project-counsel; do add_target "$d"; done
+    shopt -u nullglob
+  fi
 fi
 
 if [ ${#targets[@]} -eq 0 ]; then log "No Project Counsel installation found."; exit 0; fi

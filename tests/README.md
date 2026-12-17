@@ -15,8 +15,11 @@ python tests/verify.py
 
 `verify.py` checks required files, `SKILL.md` frontmatter, implicit-invocation
 metadata, cross-references, test JSON validity, companion provenance, installer
-flags, honest compatibility statuses, and that every adapter points to the
-canonical skill. Exit 0 = all checks pass.
+flags, honest compatibility statuses, that every adapter points to the
+canonical skill, that all 33 named adapters are listed in both installer
+catalogs, and cross-OS installer invariants (HOME/USERPROFILE resolution,
+host-separator path joins, bash fallbacks, CI platform matrix). Exit 0 = all
+checks pass.
 
 ## 2. Automatic-invocation tests (host-specific, manual/assisted)
 

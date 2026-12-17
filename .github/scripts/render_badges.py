@@ -2,7 +2,7 @@
 """Render Project Counsel's dynamic badges as dark, rounded SVG pills.
 
 Matches the static badge design in .github/badges/ (dark gradient background,
-gradient border, neon dot, uppercase monospace label, gradient value).
+gradient border, neon label icon, uppercase monospace label, gradient value).
 The GitHub Actions "Badges" workflow runs this script and publishes the SVGs
 to the orphan `badges` branch, which the README references.
 
@@ -45,6 +45,61 @@ PALETTES = {
 
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
+# Small line icons centered on the 14x14 icon box around (23, 22), one per label.
+# `{c}` is replaced with the palette accent colour for filled details.
+ICONS = {
+    "CI": '<path d="M16.5 22h3l1.8-4.5 3.4 9 1.8-4.5h3"/>',
+    "CODEQL": '<path d="M23 15.5l5.5 2.2v4.1c0 3.4-2.3 5.6-5.5 6.7-3.2-1.1-5.5-3.3-5.5-6.7v-4.1z"/>'
+              '<path d="M20.7 22.2l1.7 1.7 3.2-3.4"/>',
+    "RELEASE": '<path d="M16.5 16.5h4.2l6.8 6.8-4.2 4.2-6.8-6.8z"/>'
+               '<circle cx="18.8" cy="18.8" r="1" fill="{c}" stroke="none"/>',
+    "STARS": '<path d="M23 16.2l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-1.9-3.6 1.9.7-4.1-3-2.9 4.1-.6z" '
+             'fill="{c}" stroke="none"/>',
+    "FORKS": '<circle cx="19" cy="17.5" r="2"/><circle cx="27" cy="17.5" r="2"/>'
+             '<circle cx="23" cy="26.5" r="2"/>'
+             '<path d="M19 19.5v.5a3 3 0 0 0 3 3h2a3 3 0 0 0 3-3v-.5M23 23v1.5"/>',
+    "ISSUES": '<circle cx="23" cy="22" r="6.2"/>'
+              '<circle cx="23" cy="22" r="1.2" fill="{c}" stroke="none"/>',
+    "LAST COMMIT": '<circle cx="23" cy="22" r="3.2"/>'
+                   '<path d="M16.2 22h3.6M26.2 22h3.6"/>',
+    "CONTRIBUTORS": '<circle cx="20.5" cy="19" r="2.4"/>'
+                    '<path d="M16.5 27.5c0-2.4 1.8-4 4-4s4 1.6 4 4"/>'
+                    '<path d="M25.5 17.5a2 2 0 0 1 0 4"/>'
+                    '<path d="M26.5 23.7c2 .4 3.5 1.8 3.5 3.8"/>',
+    # Static badge labels (kept here so the renderer can reproduce them too).
+    "AGENTS": '<rect x="17.5" y="19" width="11" height="8" rx="2.2"/>'
+              '<path d="M23 19v-3M16 22.5v1.5M30 22.5v1.5"/>'
+              '<circle cx="23" cy="15.5" r="1.1" fill="{c}" stroke="none"/>'
+              '<circle cx="20.3" cy="23" r="1" fill="{c}" stroke="none"/>'
+              '<circle cx="25.7" cy="23" r="1" fill="{c}" stroke="none"/>',
+    "PLATFORMS": '<circle cx="23" cy="22" r="6.3"/><path d="M16.7 22h12.6"/>'
+                 '<path d="M23 15.7c2 1.7 3.1 3.8 3.1 6.3s-1.1 4.6-3.1 6.3'
+                 'c-2-1.7-3.1-3.8-3.1-6.3s1.1-4.6 3.1-6.3z"/>',
+    "RUNTIME": '<rect x="16.5" y="16.5" width="13" height="11" rx="2"/>'
+               '<path d="M19 20.5l2.3 2.1-2.3 2.1M23.5 25h3.2"/>',
+    "WORKFLOW": '<rect x="16.5" y="16.5" width="4.7" height="4.7" rx="1.2"/>'
+                '<path d="M20.1 21.2v2.3a1.2 1.2 0 0 0 1.2 1.2h3"/>'
+                '<rect x="24.4" y="23.5" width="4.7" height="4.7" rx="1.2"/>',
+    "DOCS": '<path d="M18 15.8h6.5l3 3v9.4H18z"/><path d="M24.5 15.8v3h3"/>'
+            '<path d="M20.5 22h4.5M20.5 24.8h4.5"/>',
+    "LICENSE": '<path d="M18 15.8h6.5l3 3v9.4H18z"/><path d="M24.5 15.8v3h3"/>'
+               '<path d="M20.3 23.2l1.9 1.9 3.3-3.5"/>',
+    "CONTRIBUTIONS": '<circle cx="18" cy="17" r="2"/><circle cx="18" cy="27" r="2"/>'
+                     '<circle cx="28" cy="27" r="2"/><path d="M18 19v6"/>'
+                     '<path d="M28 25v-4a3 3 0 0 0-3-3h-4"/>'
+                     '<path d="M22.8 16.3L21 18l1.8 1.7"/>',
+}
+ICON_FALLBACK = '<path d="M23 16.5l5.5 5.5-5.5 5.5-5.5-5.5z"/>'
+
+
+def badge_icon(label: str, color: str) -> str:
+    """Return the neon line icon group for a badge label."""
+    inner = ICONS.get(label, ICON_FALLBACK).format(c=color)
+    return (
+        f'<g class="icon" fill="none" stroke="{color}" stroke-width="1.7" '
+        f'stroke-linecap="round" stroke-linejoin="round">{inner}</g>'
+    )
+
 
 def badge_svg(label: str, value: str, palette: str) -> str:
     """Return a standalone SVG string for one badge."""
@@ -82,7 +137,7 @@ def badge_svg(label: str, value: str, palette: str) -> str:
   </defs>
   <rect x="1" y="1" width="{width - 2}" height="42" rx="13" fill="url(#bg)" stroke="url(#edge)" stroke-width="1.5"/>
   <rect x="10" y="3" width="{highlight_w}" height="1" rx="0.5" fill="#ffffff" opacity="0.08"/>
-  <circle cx="23" cy="22" r="4" fill="{dot}"/>
+  {badge_icon(label, dot)}
   <text x="36" y="26" font-family="{MONO}" font-size="12" letter-spacing="1.2" fill="#94a3b8">{label_xml}</text>
   <line x1="{divider}" y1="12" x2="{divider}" y2="32" stroke="#334155" stroke-width="1"/>
   <text x="{value_x}" y="27" font-family="{MONO}" font-size="14" font-weight="700" letter-spacing="1" fill="url(#val)">{value_xml}</text>
@@ -281,6 +336,9 @@ def self_test() -> int:
             text = path.read_text(encoding="utf-8")
             if "None" in text or "nan" in text.lower():
                 print(f"self-test failed: {path.name} contains placeholder text", file=sys.stderr)
+                return 1
+            if 'class="icon"' not in text or '<circle cx="23" cy="22" r="4"' in text:
+                print(f"self-test failed: {path.name} is missing its label icon", file=sys.stderr)
                 return 1
     print(f"self-test ok ({len(samples)} badges)")
     return 0

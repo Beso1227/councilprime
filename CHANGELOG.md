@@ -2,6 +2,25 @@
 
 All notable changes to Project Counsel are documented here.
 
+## Unreleased
+
+- Cross-OS installer hardening for Windows, macOS, and Linux: the Node CLI
+  tries `powershell.exe` then `pwsh` on Windows and `bash` then `pwsh` on
+  macOS/Linux, with a clear error if neither exists; PowerShell installers
+  resolve the home directory from `USERPROFILE` or `HOME` and build paths with
+  the host separator so they run under PowerShell 7 on any OS; bash scripts
+  support Git Bash/WSL (`USERPROFILE` fallback, `.exe`/`.cmd`/`.bat` detection,
+  `shasum`/`openssl` hash fallbacks) and macOS bash 3.2.
+- Agent detection parity across shells (CLI or app config directory; ignores
+  shell builtins such as `continue` when probing agent commands) and installers
+  catalog all 33 named adapters plus the generic fallback.
+- CI now runs installer smoke tests on `ubuntu-latest`, `macos-latest`, and
+  `windows-latest`, PowerShell 7 installer smoke on Linux/macOS, and PowerShell
+  syntax checks on all three OSes.
+- README badges now show a small neon label icon (robot, globe, terminal,
+  workflow, shield, tag, star, fork, issue, commit, people, etc.) instead of a
+  plain dot, in both the static SVGs and the dynamic badge renderer.
+
 ## 3.0.0
 
 - Relicensed back to the **MIT License** — free for everyone to use, modify,

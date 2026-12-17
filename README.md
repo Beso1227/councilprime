@@ -186,11 +186,11 @@ SKILL.md                 # entry point + self-sufficient core workflow
 package.json             # npm package definition (delivery vehicle)
 bin/project-counsel.js   # npx CLI wrapper (delegates to install/ scripts)
 references/              # 17 modular methodology files
-adapters/                # 34 host adapters + generic fallback
+adapters/                # 33 named host adapters + generic fallback (34 files)
 integrations/            # Cloudflare Security Audit + Plannotator adapters
 assets/                  # audit selector + templates
 config/                  # Codex config + invocation test prompts
-install/                 # Linux/macOS shell + Windows PowerShell installers
+install/                 # cross-OS installers: bash (Linux/macOS/Git Bash/WSL) + PowerShell 5.1/7
 tests/                   # static verifier + invocation prompts
 docs/                    # compatibility matrix, installation, architecture
 ```
@@ -201,7 +201,10 @@ Full layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 `npx` is the single supported install method. It needs Node.js 18+ and, for the
 published package, network access to the npm registry. Nothing is installed
-permanently.
+permanently. It works on **Windows, macOS, and Linux** (plus any other OS with
+Node.js 18+ and bash or PowerShell 7): the CLI picks PowerShell on Windows and
+bash on macOS/Linux, with the other shell as fallback. See
+[platform notes](docs/INSTALLATION.md#platforms-and-shells).
 
 ### Easiest option — let your agent install it
 
@@ -240,7 +243,7 @@ Options (all optional; missing values are asked interactively):
 |---|---|
 | `--local` | Install into the current project only |
 | `--global` | Install into the global user location |
-| `--agent NAME` | Any of 34 agents (e.g. `opencode`, `codex`, `claude-code`, `cursor`, `kiro`, `aider`) or any custom id via the generic fallback |
+| `--agent NAME` | Any of 33 named agents (e.g. `opencode`, `codex`, `claude-code`, `cursor`, `kiro`, `aider`) or any custom id via the generic fallback |
 | `--all` | Install into all detected supported agents |
 | `--project PATH` | Project directory for local installs (default: cwd) |
 | `--companions LIST` | `plannotator`, `cloudflare`, `both`, `none`, `existing` (detect global/local installs and reuse them) |
