@@ -1,5 +1,8 @@
 # Project Counsel
 
+[![CI](https://github.com/Beso1227/project-counsel/actions/workflows/ci.yml/badge.svg)](https://github.com/Beso1227/project-counsel/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Beso1227/project-counsel/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Beso1227/project-counsel/actions/workflows/github-code-scanning/codeql)
+
 **Universal AI Engineering Review Board, Whole-Product Auditor, Software
 Maintenance & Improvement System.**
 
@@ -12,11 +15,12 @@ result with a re-audit.
 
 > **Status - v3.0.0**
 > Source: [github.com/Beso1227/project-counsel](https://github.com/Beso1227/project-counsel)
-> (private during development). Install method: `npx`. The npm package is built
-> and ready but **not yet published** — until publication, use `npx .` from a
-> clone. Verification: **all static checks pass** (`python tests/verify.py`);
-> host-level automatic activation has not been tested and is recorded as
-> unverified in the [compatibility matrix](docs/compatibility-matrix.md).
+> (public, MIT). Install method: `npx`. The npm package is built and ready but
+> **not yet published** — until publication, use `npx .` from a clone.
+> Verification: **all static checks pass** (`python tests/verify.py`) and CodeQL
+> code scanning is enabled. Host-level automatic activation has not been tested
+> and is recorded as unverified in the
+> [compatibility matrix](docs/compatibility-matrix.md).
 
 ## Highlights
 
