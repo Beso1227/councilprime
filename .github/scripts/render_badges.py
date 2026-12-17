@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Render CouncilPrime's dynamic badges as dark, rounded SVG pills.
+"""Render CouncilPrime's dynamic badges as ember, rounded SVG pills.
 
-Matches the static badge design in .github/badges/ (dark gradient background,
-gradient border, neon label icon, uppercase monospace label, gradient value).
+Matches the static badge design in .github/badges/ (espresso gradient background,
+gold-to-rose gradient border, warm label icon, uppercase monospace label, gradient value).
 The GitHub Actions "Badges" workflow runs this script to validate rendering.
 Badge SVGs are committed snapshots in `.github/badges/` on `main` (the only
 branch); refresh them locally before a release and commit the result.
@@ -31,17 +31,18 @@ from xml.sax.saxutils import escape
 # Palettes (edge gradient start/end, dot, value gradient start/end)
 # ---------------------------------------------------------------------------
 PALETTES = {
-    "green":       {"edge": ("#34d399", "#22d3ee"), "dot": "#34d399", "val": ("#6ee7b7", "#67e8f9")},
-    "red":         {"edge": ("#f87171", "#fb7185"), "dot": "#f87171", "val": ("#fca5a5", "#fda4af")},
-    "amber":       {"edge": ("#fbbf24", "#f59e0b"), "dot": "#fbbf24", "val": ("#fde68a", "#fcd34d")},
-    "slate":       {"edge": ("#94a3b8", "#64748b"), "dot": "#94a3b8", "val": ("#cbd5e1", "#94a3b8")},
-    "cyan":        {"edge": ("#22d3ee", "#38bdf8"), "dot": "#22d3ee", "val": ("#67e8f9", "#7dd3fc")},
-    "cyan_violet": {"edge": ("#22d3ee", "#a78bfa"), "dot": "#22d3ee", "val": ("#67e8f9", "#c4b5fd")},
-    "cyan_indigo": {"edge": ("#22d3ee", "#818cf8"), "dot": "#22d3ee", "val": ("#67e8f9", "#a5b4fc")},
-    "violet":      {"edge": ("#a78bfa", "#818cf8"), "dot": "#a78bfa", "val": ("#c4b5fd", "#a5b4fc")},
-    "fuchsia":     {"edge": ("#a78bfa", "#e879f9"), "dot": "#a78bfa", "val": ("#c4b5fd", "#f0abfc")},
-    "emerald":     {"edge": ("#34d399", "#2dd4bf"), "dot": "#34d399", "val": ("#6ee7b7", "#5eead4")},
-    "pink":        {"edge": ("#f472b6", "#a78bfa"), "dot": "#f472b6", "val": ("#f9a8d4", "#c4b5fd")},
+    # Ember palette: warm paper-cream labels on espresso pills, accents run gold -> ember -> rose.
+    "lime":   {"edge": ("#D7E36B", "#FFB020"), "dot": "#D7E36B", "val": ("#EFF59A", "#FFE08A")},
+    "red":    {"edge": ("#FF8A7A", "#FF4D6D"), "dot": "#FF8A7A", "val": ("#FFB3A8", "#FF8FA3")},
+    "amber":  {"edge": ("#FFD166", "#FF9F2E"), "dot": "#FFD166", "val": ("#FFE7A3", "#FFC078")},
+    "slate":  {"edge": ("#B8A58C", "#8E7C66"), "dot": "#B8A58C", "val": ("#E2D3BF", "#C9B69B")},
+    "gold":   {"edge": ("#FFB020", "#FF9F2E"), "dot": "#FFB020", "val": ("#FFE08A", "#FFC078")},
+    "coral":  {"edge": ("#FFB020", "#FF6B5B"), "dot": "#FFB020", "val": ("#FFE08A", "#FF9A8A")},
+    "ember":  {"edge": ("#FFB020", "#FF7A1F"), "dot": "#FFB020", "val": ("#FFE08A", "#FFA36B")},
+    "sunset": {"edge": ("#FF6B5B", "#FF7A1F"), "dot": "#FF6B5B", "val": ("#FF9A8A", "#FFA36B")},
+    "rose":   {"edge": ("#FF6B5B", "#FF4D6D"), "dot": "#FF6B5B", "val": ("#FF9A8A", "#FF8FA3")},
+    "fresh":  {"edge": ("#D7E36B", "#FFC24B"), "dot": "#D7E36B", "val": ("#EFF59A", "#FFE08A")},
+    "pink":   {"edge": ("#FF7A59", "#FF6B5B"), "dot": "#FF7A59", "val": ("#FF9DBB", "#FF9A8A")},
 }
 
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
@@ -94,7 +95,7 @@ ICON_FALLBACK = '<path d="M23 16.5l5.5 5.5-5.5 5.5-5.5-5.5z"/>'
 
 
 def badge_icon(label: str, color: str) -> str:
-    """Return the neon line icon group for a badge label."""
+    """Return the warm line icon group for a badge label."""
     inner = ICONS.get(label, ICON_FALLBACK).format(c=color)
     return (
         f'<g class="icon" fill="none" stroke="{color}" stroke-width="1.7" '
@@ -124,8 +125,8 @@ def badge_svg(label: str, value: str, palette: str) -> str:
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="44" viewBox="0 0 {width} 44" role="img" aria-label="{aria}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1220"/>
-      <stop offset="1" stop-color="#111827"/>
+      <stop offset="0" stop-color="#1D1510"/>
+      <stop offset="1" stop-color="#100C09"/>
     </linearGradient>
     <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="{edge_a}"/>
@@ -137,10 +138,10 @@ def badge_svg(label: str, value: str, palette: str) -> str:
     </linearGradient>
   </defs>
   <rect x="1" y="1" width="{width - 2}" height="42" rx="13" fill="url(#bg)" stroke="url(#edge)" stroke-width="1.5"/>
-  <rect x="10" y="3" width="{highlight_w}" height="1" rx="0.5" fill="#ffffff" opacity="0.08"/>
+  <rect x="10" y="3" width="{highlight_w}" height="1" rx="0.5" fill="#ffffff" opacity="0.10"/>
   {badge_icon(label, dot)}
-  <text x="36" y="26" font-family="{MONO}" font-size="12" letter-spacing="1.2" fill="#94a3b8">{label_xml}</text>
-  <line x1="{divider}" y1="12" x2="{divider}" y2="32" stroke="#334155" stroke-width="1"/>
+  <text x="36" y="26" font-family="{MONO}" font-size="12" letter-spacing="1.2" fill="#CDBBA2">{label_xml}</text>
+  <line x1="{divider}" y1="12" x2="{divider}" y2="32" stroke="#4A392C" stroke-width="1"/>
   <text x="{value_x}" y="27" font-family="{MONO}" font-size="14" font-weight="700" letter-spacing="1" fill="url(#val)">{value_xml}</text>
 </svg>
 """
@@ -287,13 +288,13 @@ def collect(gh: GitHub, now: datetime) -> dict[str, tuple[str, str, str]]:
         return "slate"
 
     return {
-        "ci.svg": ("CI", ci_val, pass_palette(ci_state, "green")),
-        "codeql.svg": ("CODEQL", cq_val, pass_palette(cq_state, "cyan_violet")),
-        "release.svg": ("RELEASE", release_txt, "fuchsia"),
-        "stars.svg": ("STARS", stars_txt, "cyan"),
-        "forks.svg": ("FORKS", forks_txt, "violet"),
-        "issues.svg": ("ISSUES", issues_txt, "emerald"),
-        "commit.svg": ("LAST COMMIT", commit_txt, "cyan_indigo"),
+        "ci.svg": ("CI", ci_val, pass_palette(ci_state, "lime")),
+        "codeql.svg": ("CODEQL", cq_val, pass_palette(cq_state, "coral")),
+        "release.svg": ("RELEASE", release_txt, "rose"),
+        "stars.svg": ("STARS", stars_txt, "gold"),
+        "forks.svg": ("FORKS", forks_txt, "sunset"),
+        "issues.svg": ("ISSUES", issues_txt, "fresh"),
+        "commit.svg": ("LAST COMMIT", commit_txt, "ember"),
         "contributors.svg": ("CONTRIBUTORS", contributors_txt, "pink"),
     }
 
@@ -309,16 +310,16 @@ def write_badges(out_dir: Path, badges: dict[str, tuple[str, str, str]]) -> None
 def self_test() -> int:
     """Offline render test covering every palette and workflow state."""
     samples = {
-        "ci-pass.svg": ("CI", "PASSING", "green"),
+        "ci-pass.svg": ("CI", "PASSING", "lime"),
         "ci-fail.svg": ("CI", "FAILING", "red"),
         "ci-run.svg": ("CI", "RUNNING", "amber"),
         "ci-idle.svg": ("CI", "NO RUNS", "slate"),
-        "codeql.svg": ("CODEQL", "PASSING", "cyan_violet"),
-        "release.svg": ("RELEASE", "v3.0.0", "fuchsia"),
-        "stars.svg": ("STARS", "0", "cyan"),
-        "forks.svg": ("FORKS", "0", "violet"),
-        "issues.svg": ("ISSUES", "0 OPEN", "emerald"),
-        "commit.svg": ("LAST COMMIT", "TODAY", "cyan_indigo"),
+        "codeql.svg": ("CODEQL", "PASSING", "coral"),
+        "release.svg": ("RELEASE", "v3.0.0", "rose"),
+        "stars.svg": ("STARS", "0", "gold"),
+        "forks.svg": ("FORKS", "0", "sunset"),
+        "issues.svg": ("ISSUES", "0 OPEN", "fresh"),
+        "commit.svg": ("LAST COMMIT", "TODAY", "ember"),
         "contributors.svg": ("CONTRIBUTORS", "2", "pink"),
     }
     # Cover every remaining palette too.

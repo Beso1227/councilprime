@@ -351,8 +351,8 @@ if render_script.is_file():
     ok("dynamic badge renderer self-test passes", proc.returncode == 0,
        (proc.stderr or proc.stdout).strip()[:200])
     src = render_script.read_text(encoding="utf-8", errors="replace")
-    ok("dynamic badge renderer matches dark pill design",
-       'rx="13"' in src and "#0b1220" in src and "linearGradient" in src)
+    ok("dynamic badge renderer matches ember pill design",
+       'rx="13"' in src and "#1D1510" in src and "linearGradient" in src)
     ok("dynamic badge renderer uses label icons",
        'class="icon"' in src and "ICONS" in src and '<circle cx="23" cy="22" r="4" fill="{dot}"/>' not in src)
 sp_svg = ROOT / ".github" / "badges" / "social-preview.svg"
