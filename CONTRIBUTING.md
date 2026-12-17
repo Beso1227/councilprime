@@ -21,6 +21,20 @@ PowerShell for installer changes.
 5. Publish with `npm publish` (requires `npm login`).
 6. Users update with `npx project-counsel@latest --update ...`.
 
+## License and contributions
+
+Project Counsel is dual-licensed under **AGPL-3.0-only** and a paid commercial
+license — see [LICENSING.md](LICENSING.md).
+
+Before we can merge an outside contribution, you must agree to the
+[Individual CLA](legal/ICLA.md) (and, if you contribute on behalf of an
+organization, have it sign the [Corporate CLA](legal/CCLA.md)). The CLA keeps
+your copyright while granting the maintainer the rights needed to distribute
+your contribution under both AGPL-3.0-only and the commercial license. State
+your agreement in the pull request (for example, "I agree to the Project
+Counsel ICLA") and provide your GitHub username. Do not contribute code you
+cannot license this way.
+
 ## Evidence and honesty
 
 - Never fabricate findings, versions, tests, rankings, or host compatibility.

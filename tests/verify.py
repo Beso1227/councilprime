@@ -27,7 +27,9 @@ def read(rel: str) -> str:
 
 # 1. Required files
 required = [
-    "SKILL.md", "README.md", "LICENSE", "VERSION", "CHANGELOG.md",
+    "SKILL.md", "README.md", "LICENSE", "NOTICE", "LICENSING.md",
+    "COMMERCIAL-LICENSE.md", "TRADEMARK.md", "VERSION", "CHANGELOG.md",
+    "legal/ICLA.md", "legal/CCLA.md",
     "package.json", "bin/project-counsel.js",
     "references/automatic-invocation.md", "references/audit-selection.md",
     "references/project-discovery.md", "references/whole-product-inspection.md",
@@ -205,12 +207,41 @@ ci = read(".github/workflows/ci.yml")
 ok("CI runs verifier and installer smoke", "tests/verify.py" in ci and "--rollback" in ci)
 ok("CI matrix covers Linux and Windows", "ubuntu-latest" in ci and "windows-latest" in ci)
 ok("CI uses least-privilege permissions", "permissions:" in ci and "contents: read" in ci)
-ok("LICENSE names the owner", "Basem Hany" in read("LICENSE"))
 pkg_obj = json.loads(read("package.json"))
 ok("package has author and repository metadata",
    "author" in pkg_obj and "repository" in pkg_obj and "bugs" in pkg_obj)
 ok("README links contributing and security docs",
    "CONTRIBUTING.md" in readme_text and "SECURITY.md" in readme_text)
+
+# 12. Dual licensing (AGPL-3.0-only + commercial)
+lic = read("LICENSE")
+ok("LICENSE is AGPL-3.0 text",
+   "GNU AFFERO GENERAL PUBLIC LICENSE" in lic and "Version 3, 19 November 2007" in lic)
+ok("LICENSE contains no MIT text", "MIT License" not in lic and "Permission is hereby granted" not in lic)
+notice = read("NOTICE")
+ok("NOTICE names owner and AGPL-3.0-only", "Basem Hany" in notice and "AGPL-3.0-only" in notice)
+ok("package license is AGPL-3.0-only", pkg_obj.get("license") == "AGPL-3.0-only")
+licensing = read("LICENSING.md")
+ok("LICENSING.md explains dual license",
+   "AGPL-3.0-only" in licensing and "commercial" in licensing.lower() and "Beso1227" in licensing)
+ok("TRADEMARK.md requires renaming forks", "different name" in read("TRADEMARK.md").lower())
+comm = read("COMMERCIAL-LICENSE.md")
+ok("commercial license permits closed embedding",
+   "closed-source" in comm.lower() and "internal" in comm.lower())
+ok("commercial license forbids reselling standalone",
+   "standalone" in comm.lower() and "not" in comm.lower())
+icla = read("legal/ICLA.md")
+ccla = read("legal/CCLA.md")
+ok("ICLA grants commercial relicensing", "commercial" in icla.lower() and "AGPL-3.0-only" in icla)
+ok("CCLA grants commercial relicensing", "commercial" in ccla.lower() and "AGPL-3.0-only" in ccla)
+ok("README documents dual license", "AGPL-3.0-only" in readme_text and "LICENSING.md" in readme_text)
+ok("CONTRIBUTING requires CLA", "ICLA" in read("CONTRIBUTING.md") and "CCLA" in read("CONTRIBUTING.md"))
+inst_sh = read("install/install.sh")
+inst_ps = read("install/install.ps1")
+ok("bash installer copies license notices", "LICENSING.md" in inst_sh and "legal" in inst_sh)
+ok("PowerShell installer copies license notices", "LICENSING.md" in inst_ps and "'legal'" in inst_ps)
+ok("package files include license docs",
+   all(f in pkg_obj.get("files", []) for f in ["LICENSE", "LICENSING.md", "TRADEMARK.md", "legal/"]))
 
 print(f"PASS: {len(PASS)}   FAIL: {len(FAIL)}")
 for f in FAIL:

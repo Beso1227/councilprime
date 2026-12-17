@@ -508,6 +508,12 @@ foreach($id in $targets){
   foreach($d in @('references','adapters','integrations','assets')){
     Copy-Item (Join-Path $Src $d) (Join-Path $dest $d) -Recurse -Force
   }
+  foreach($f in @('LICENSE','NOTICE','LICENSING.md','COMMERCIAL-LICENSE.md','TRADEMARK.md')){
+    $p = Join-Path $Src $f
+    if(Test-Path $p){ Copy-Item $p (Join-Path $dest $f) -Force }
+  }
+  $legalSrc = Join-Path $Src 'legal'
+  if(Test-Path $legalSrc){ Copy-Item $legalSrc (Join-Path $dest 'legal') -Recurse -Force }
   if($id -eq 'codex'){
     $codexBase = Split-Path -Parent (Split-Path -Parent $dest)
     $adir = Join-Path $codexBase 'agents'

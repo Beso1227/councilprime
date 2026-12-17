@@ -2,6 +2,22 @@
 
 All notable changes to Project Counsel are documented here.
 
+## 2.0.0
+
+- Relicensed from MIT to a dual-license model: **GNU Affero General Public
+  License v3.0 only (AGPL-3.0-only)** for free/open use (including commercial
+  use that complies with AGPL sharing obligations), plus a **paid commercial
+  license** for internal and closed-source embedding use without AGPL
+  obligations.
+- Added `NOTICE`, `LICENSING.md`, `COMMERCIAL-LICENSE.md`, `TRADEMARK.md`, and
+  contributor agreements (`legal/ICLA.md`, `legal/CCLA.md`); contributions now
+  require a CLA so they can be distributed under both licenses.
+- Installers copy `LICENSE`, `NOTICE`, `LICENSING.md`, `COMMERCIAL-LICENSE.md`,
+  `TRADEMARK.md`, and `legal/` into installed skill directories so distributions
+  carry the license notices.
+- Versions up to 1.1.1 were MIT; v2.0.0 and later are AGPL-3.0-only or
+  commercial.
+
 ## 1.1.1
 
 - Repository polish: GitHub Actions CI (static verification, CLI checks,

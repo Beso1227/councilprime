@@ -5,7 +5,9 @@ One canonical methodology, many thin adapters, two independent companions.
 ```
 Project Counsel/
 ├── SKILL.md                      # Canonical entry point + self-sufficient core
-├── README.md LICENSE VERSION CHANGELOG.md
+├── README.md LICENSE NOTICE LICENSING.md COMMERCIAL-LICENSE.md TRADEMARK.md
+├── legal/                        # contributor agreements (ICLA, CCLA)
+├── VERSION CHANGELOG.md
 ├── references/                   # Modular methodology (progressive disclosure)
 │   ├── automatic-invocation.md   # discovery config per host
 │   ├── audit-selection.md        # mandatory scope selector + ledger

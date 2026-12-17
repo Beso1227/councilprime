@@ -6,3 +6,6 @@ contact_links:
   - name: Installation and usage docs
     url: https://github.com/Beso1227/project-counsel/blob/main/docs/INSTALLATION.md
     about: Read setup, update, rollback, and troubleshooting documentation first.
+  - name: Commercial licensing
+    url: https://github.com/Beso1227/project-counsel/blob/main/LICENSING.md
+    about: Dual licensing (AGPL-3.0-only free tier and paid commercial license).

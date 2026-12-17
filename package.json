@@ -1,6 +1,6 @@
 {
   "name": "project-counsel",
-  "version": "1.1.1",
+  "version": "2.0.0",
   "description": "Universal AI engineering review board and whole-product auditor. Installs the Project Counsel skill into supported coding agents.",
   "author": "Basem Hany (https://github.com/Beso1227)",
   "bin": {
@@ -11,6 +11,11 @@
     "SKILL.md",
     "README.md",
     "LICENSE",
+    "NOTICE",
+    "LICENSING.md",
+    "COMMERCIAL-LICENSE.md",
+    "TRADEMARK.md",
+    "legal/",
     "CHANGELOG.md",
     "VERSION",
     "references/",
@@ -38,7 +43,7 @@
     "seo-aeo-geo",
     "software-architecture"
   ],
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Beso1227/project-counsel.git"
