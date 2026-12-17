@@ -14,6 +14,12 @@ All notable changes to Project Counsel are documented here.
 - Agent detection parity across shells (CLI or app config directory; ignores
   shell builtins such as `continue` when probing agent commands) and installers
   catalog all 33 named adapters plus the generic fallback.
+- Any CLI agent is supported: `--agent NAME` accepts any simple lowercase id
+  (letters, digits, `.`, `_`, `-`) via the generic fallback, and `--dest PATH`
+  installs into an exact custom directory for named or unlisted agents across
+  install, update, status, rollback, and uninstall. Destructive operations
+  refuse to replace or remove directories whose `SKILL.md` is not Project
+  Counsel's.
 - CI now runs installer smoke tests on `ubuntu-latest`, `macos-latest`, and
   `windows-latest`, PowerShell 7 installer smoke on Linux/macOS, and PowerShell
   syntax checks on all three OSes.

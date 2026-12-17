@@ -243,7 +243,8 @@ Options (all optional; missing values are asked interactively):
 |---|---|
 | `--local` | Install into the current project only |
 | `--global` | Install into the global user location |
-| `--agent NAME` | Any of 33 named agents (e.g. `opencode`, `codex`, `claude-code`, `cursor`, `kiro`, `aider`) or any custom id via the generic fallback |
+| `--agent NAME` | Any of 33 named agents (e.g. `opencode`, `codex`, `claude-code`, `cursor`, `kiro`, `aider`) or any other CLI agent id (lowercase letters, digits, `.`, `_`, `-`) via the generic fallback |
+| `--dest PATH` | Custom install directory for any CLI agent (requires `--agent NAME`; overrides the computed destination) |
 | `--all` | Install into all detected supported agents |
 | `--project PATH` | Project directory for local installs (default: cwd) |
 | `--companions LIST` | `plannotator`, `cloudflare`, `both`, `none`, `existing` (detect global/local installs and reuse them) |

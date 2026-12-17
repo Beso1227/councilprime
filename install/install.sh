@@ -32,7 +32,7 @@ die()  { err "$*"; exit 1; }
 hr()   { printf '────────────────────────────────────────────\n'; }
 
 # ---- arguments -------------------------------------------------------------
-SCOPE=""; AGENT=""; ALL=0; PROJECT="$PWD"; COMPANIONS=""; ASSUME_YES=0
+SCOPE=""; AGENT=""; DEST=""; ALL=0; PROJECT="$PWD"; COMPANIONS=""; ASSUME_YES=0
 UPDATE=0; UNINSTALL=0; HELP=0
 STATUS=0; CHECK_UPDATE=0; ROLLBACK=0; OFFLINE=0
 while [ $# -gt 0 ]; do
@@ -40,6 +40,7 @@ while [ $# -gt 0 ]; do
     --local)     SCOPE="local"; shift ;;
     --global)    SCOPE="global"; shift ;;
     --agent)     [ $# -ge 2 ] || { err "--agent requires a value"; exit 1; }; AGENT="$2"; shift 2 ;;
+    --dest)      [ $# -ge 2 ] || { err "--dest requires a value"; exit 1; }; DEST="$2"; shift 2 ;;
     --all)       ALL=1; shift ;;
     --project)   [ $# -ge 2 ] || { err "--project requires a value"; exit 1; }; PROJECT="$2"; shift 2 ;;
     --companions) [ $# -ge 2 ] || { err "--companions requires a value"; exit 1; }; COMPANIONS="$2"; shift 2 ;;
@@ -62,7 +63,10 @@ Project Counsel installer v$VERSION
 Usage: install.sh [options]
   --local              Install into the current project only
   --global             Install into the global user location
-  --agent NAME         Target one agent (see supported list below)
+  --agent NAME         Target one agent (see supported list below; any
+                       lowercase CLI agent id is accepted via generic fallback)
+  --dest PATH          Custom install directory for any CLI agent (requires
+                       --agent NAME; overrides the computed destination)
   --all                Target all detected supported agents
   --project PATH       Project directory for local installs (default: cwd)
   --companions LIST    plannotator | cloudflare | both | none | existing
@@ -96,6 +100,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
   uargs=()
   [ -n "$SCOPE" ] && uargs+=("--$SCOPE")
   [ -n "$AGENT" ] && uargs+=("--agent" "$AGENT")
+  [ -n "$DEST" ] && uargs+=("--dest" "$DEST")
   [ -n "$PROJECT" ] && uargs+=("--project" "$PROJECT")
   [ "$ASSUME_YES" -eq 1 ] && uargs+=("--yes")
   exec "$BASH" "$SRC/install/uninstall.sh" ${uargs[@]+"${uargs[@]}"}
@@ -214,6 +219,7 @@ local_dest_for() {
 
 dest_for() {
   local id="$1"
+  if [ -n "$DEST" ]; then printf '%s' "$DEST"; return; fi
   if [ "$SCOPE" = "global" ]; then
     printf '%s/project-counsel' "$(global_base "$id")"
   else
@@ -221,13 +227,37 @@ dest_for() {
   fi
 }
 
-is_catalog_agent() { for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done; return 1; }
+# Any existing directory may only be replaced/removed when its SKILL.md is ours.
+is_project_counsel_dir() {
+  local d="$1"
+  [ -f "$d/SKILL.md" ] && grep -q '^name:[[:space:]]*project-counsel' "$d/SKILL.md" 2>/dev/null
+}
+
+is_catalog_agent() {
+  for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done
+  for row in "${EXTRA_AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done
+  return 1
+}
 valid_agent() {
   for row in "${AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done
   for row in "${EXTRA_AGENTS[@]}"; do [ "${row%%|*}" = "$1" ] && return 0; done
-  [[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] && return 0
+  [[ "$1" =~ ^[a-z0-9][a-z0-9._-]*$ ]] && return 0
   return 1
 }
+
+# ---- custom destination normalization / validation --------------------------
+if [ -n "$DEST" ]; then
+  case "$DEST" in
+    "~/"*) DEST="$HOME/${DEST#\~/}" ;;
+  esac
+  case "$DEST" in
+    /*|[A-Za-z]:[\\/]*) ;;
+    *) DEST="$PWD/$DEST" ;;
+  esac
+  while [ "${DEST%/}" != "$DEST" ] && [ "$DEST" != "/" ]; do DEST="${DEST%/}"; done
+  [ "$ALL" -eq 0 ] || die "--dest cannot be combined with --all"
+  [ -n "$AGENT" ] || die "--dest requires --agent NAME"
+fi
 
 # ---- update system helpers --------------------------------------------------
 manifest_version() {
@@ -316,6 +346,11 @@ collect_installs() {
   # Usage: collect_installs all|global|local [agent-id]
   local want_scope="$1" want_agent="$2" row id d
   INSTALLS=()
+  if [ -n "$DEST" ]; then
+    # --dest overrides every computed destination: exactly one target.
+    add_install "${SCOPE:-local}" "$want_agent" "$DEST"
+    return 0
+  fi
   if [ "$want_scope" != "local" ]; then
     for row in "${AGENTS[@]}"; do
       id="${row%%|*}"
@@ -356,7 +391,7 @@ collect_installs() {
       shopt -u nullglob
     fi
   fi
-  if [ -n "$want_agent" ]; then
+  if [ -n "$want_agent" ] && ! is_catalog_agent "$want_agent"; then
     # Arbitrary/custom agent ids use the generic fallback destinations.
     if [ "$want_scope" != "local" ]; then
       add_install global "$want_agent" "$HOME/.config/$want_agent/skills/project-counsel"
@@ -474,8 +509,8 @@ if [ "$ROLLBACK" -eq 1 ]; then
       case "$ans" in y|Y|yes|YES) ;; *) log "Skipped."; continue ;; esac
     fi
     if [ -e "$dest" ]; then
-      if [ ! -f "$dest/SKILL.md" ]; then
-        warn "Refusing to replace unrecognized directory: $dest"
+      if ! is_project_counsel_dir "$dest"; then
+        warn "Refusing to replace unrecognized directory (not a Project Counsel install): $dest"
         continue
       fi
       tmp="${dest}.pc-rollback-tmp.$$"
@@ -607,8 +642,8 @@ install_one() {
   log "Installing Project Counsel for $(display_for "$id") -> $dest"
   is_catalog_agent "$id" || warn "Generic fallback path — verify against the agent's docs."
   if [ -e "$dest" ]; then
-    if [ ! -f "$dest/SKILL.md" ]; then
-      warn "Refusing to replace unrecognized directory (no SKILL.md): $dest"
+    if ! is_project_counsel_dir "$dest"; then
+      warn "Refusing to replace unrecognized directory (not a Project Counsel install): $dest"
       return 0
     fi
     local old_v bak bak_root

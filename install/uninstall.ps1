@@ -2,7 +2,7 @@
 # Removes only Project Counsel-owned files. Never deletes shared parent dirs,
 # user-managed skills, or unrelated config. Companions are managed separately.
 param(
-  [string]$Agent, [string]$Project = (Get-Location).Path,
+  [string]$Agent, [string]$Dest, [string]$Project = (Get-Location).Path,
   [switch]$Yes, [switch]$Global, [switch]$Local
 )
 $Src = Split-Path -Parent $PSScriptRoot
@@ -24,6 +24,20 @@ function P {
 
 $scope = 'local'
 if($Global){ $scope = 'global' }
+if($Dest){
+  if($Dest.StartsWith('~/') -or $Dest.StartsWith('~\')){ $Dest = P $HomeDir $Dest.Substring(2) }
+  $Dest = [System.IO.Path]::GetFullPath($Dest)
+  $destRoot = [System.IO.Path]::GetPathRoot($Dest)
+  if($Dest.Length -gt $destRoot.Length){ $Dest = $Dest.TrimEnd([char[]]@('\','/')) }
+}
+function IsProjectCounselDir($d){
+  $f = Join-Path $d 'SKILL.md'
+  if(-not (Test-Path $f)){ return $false }
+  try {
+    $head = @(Get-Content $f -TotalCount 5 -ErrorAction Stop)
+    return [bool]($head -match '^name:\s*project-counsel')
+  } catch { return $false }
+}
 $agents = @(
   @{ id='opencode';       global=(P $HomeDir '.config' 'opencode' 'skills') },
   @{ id='codex';          global=(P $HomeDir '.codex' 'skills') },
@@ -62,35 +76,39 @@ function Add-Target($d){
     [void]$targets.Add($d)
   }
 }
-foreach($a in $agents){
-  if($Agent -and $Agent -ne $a.id){ continue }
-  Add-Target (DestFor $a.id (GlobalFor $a.id) $Project $scope)
-}
-if($Agent){
-  $known = $false
-  foreach($a in $agents){ if($a.id -eq $Agent){ $known = $true } }
-  if(-not $known -and $Agent -match '^[a-z0-9][a-z0-9-]*$'){
-    if($scope -eq 'global'){
-      Add-Target (P $HomeDir '.config' $Agent 'skills' 'project-counsel')
-    } else {
-      Add-Target (P $Project '.agents' $Agent 'project-counsel')
-    }
-  }
+if($Dest){
+  Add-Target $Dest
 } else {
-  # Any agent installed via the generic fallback (extra or custom ids).
-  if($scope -ne 'local'){
-    $cfg = P $HomeDir '.config'
-    if(Test-Path $cfg){
-      foreach($g in @(Get-ChildItem $cfg -Directory -ErrorAction SilentlyContinue)){
-        Add-Target (P $g.FullName 'skills' 'project-counsel')
+  foreach($a in $agents){
+    if($Agent -and $Agent -ne $a.id){ continue }
+    Add-Target (DestFor $a.id (GlobalFor $a.id) $Project $scope)
+  }
+  if($Agent){
+    $known = $false
+    foreach($a in $agents){ if($a.id -eq $Agent){ $known = $true } }
+    if(-not $known -and $Agent -match '^[a-z0-9][a-z0-9._-]*$'){
+      if($scope -eq 'global'){
+        Add-Target (P $HomeDir '.config' $Agent 'skills' 'project-counsel')
+      } else {
+        Add-Target (P $Project '.agents' $Agent 'project-counsel')
       }
     }
-  }
-  if($scope -ne 'global'){
-    $base = P $Project '.agents'
-    if(Test-Path $base){
-      foreach($g in @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue)){
-        Add-Target (P $g.FullName 'project-counsel')
+  } else {
+    # Any agent installed via the generic fallback (extra or custom ids).
+    if($scope -ne 'local'){
+      $cfg = P $HomeDir '.config'
+      if(Test-Path $cfg){
+        foreach($g in @(Get-ChildItem $cfg -Directory -ErrorAction SilentlyContinue)){
+          Add-Target (P $g.FullName 'skills' 'project-counsel')
+        }
+      }
+    }
+    if($scope -ne 'global'){
+      $base = P $Project '.agents'
+      if(Test-Path $base){
+        foreach($g in @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue)){
+          Add-Target (P $g.FullName 'project-counsel')
+        }
       }
     }
   }
@@ -104,7 +122,7 @@ if(-not $Yes){
   if($ans -ne 'y' -and $ans -ne 'Y' -and $ans -ne 'yes' -and $ans -ne 'YES'){ Log "Cancelled."; exit 0 }
 }
 foreach($d in $targets){
-  if(Test-Path (Join-Path $d 'SKILL.md')){
+  if(IsProjectCounselDir $d){
     Remove-Item $d -Recurse -Force
     Log "Removed: $d"
     if($d -match '[\\/]\.codex[\\/]skills[\\/]project-counsel$'){

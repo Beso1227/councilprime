@@ -3,7 +3,7 @@
 # unrelated config. Companion installation is user-controlled and prints each
 # companion's official documented integration (no silent downloads).
 param(
-  [switch]$Local, [switch]$Global, [string]$Agent, [switch]$All,
+  [switch]$Local, [switch]$Global, [string]$Agent, [string]$Dest, [switch]$All,
   [string]$Project = (Get-Location).Path,
   [string]$Companions, [switch]$Yes, [switch]$Update, [switch]$Uninstall,
   [switch]$Status, [switch]$CheckUpdate, [switch]$Rollback, [switch]$Offline,
@@ -38,7 +38,10 @@ Project Counsel installer v$Version
 Usage: install.ps1 [options]
   -Local               Install into the current project only
   -Global              Install into the global user location
-  -Agent NAME          Target one agent (see supported list below)
+  -Agent NAME          Target one agent (see supported list below; any
+                       lowercase CLI agent id is accepted via generic fallback)
+  -Dest PATH           Custom install directory for any CLI agent (requires
+                       -Agent NAME; overrides the computed destination)
   -All                 Target all detected supported agents
   -Project PATH        Project directory for local installs (default: cwd)
   -Companions LIST     plannotator | cloudflare | both | none | existing
@@ -69,7 +72,7 @@ writing. Companions print official instructions; nothing is downloaded silently.
 
 if ($Uninstall) {
   $u = Join-Path $PSScriptRoot 'uninstall.ps1'
-  & $u -Agent $Agent -Project $Project -Yes:$Yes -Global:$Global -Local:$Local
+  & $u -Agent $Agent -Project $Project -Yes:$Yes -Global:$Global -Local:$Local -Dest $Dest
   exit $LASTEXITCODE
 }
 
@@ -103,12 +106,31 @@ $extraAgents = @(
 )
 function IsCatalogAgent($id){
   foreach($a in $agents){ if($a.id -eq $id){ return $true } }
+  foreach($a in $extraAgents){ if($a.id -eq $id){ return $true } }
   return $false
 }
 function IsValidAgent($id){
   if(IsCatalogAgent $id){ return $true }
   foreach($a in $extraAgents){ if($a.id -eq $id){ return $true } }
-  return ($id -match '^[a-z0-9][a-z0-9-]*$')
+  return ($id -match '^[a-z0-9][a-z0-9._-]*$')
+}
+function IsProjectCounselDir($d){
+  $f = Join-Path $d 'SKILL.md'
+  if(-not (Test-Path $f)){ return $false }
+  try {
+    $head = @(Get-Content $f -TotalCount 5 -ErrorAction Stop)
+    return [bool]($head -match '^name:\s*project-counsel')
+  } catch { return $false }
+}
+# Any existing directory may only be replaced/removed when its SKILL.md is ours.
+if($Dest){
+  if($Dest.StartsWith('~/') -or $Dest.StartsWith('~\')){ $Dest = P $HomeDir $Dest.Substring(2) }
+  $Dest = [System.IO.Path]::GetFullPath($Dest)
+  $destRoot = [System.IO.Path]::GetPathRoot($Dest)
+  if($Dest.Length -gt $destRoot.Length){ $Dest = $Dest.TrimEnd([char[]]@('\','/')) }
+  if($All){ Fail "-Dest cannot be combined with -All" }
+  if(-not $Agent){ Fail "-Dest requires -Agent NAME" }
+  if(-not (IsValidAgent $Agent)){ Fail "Unsupported agent: $Agent" }
 }
 function ExtraCmdFor($id){
   foreach($a in $extraAgents){ if($a.id -eq $id){ return $a.cmd } }
@@ -161,6 +183,7 @@ function GlobalFor($id){
   return (P $HomeDir '.config' $id 'skills')
 }
 function DestFor($id, $scope, $project){
+  if($Dest){ return $Dest }
   if($scope -eq 'global'){ return Join-Path (GlobalFor $id) 'project-counsel' }
   if($id -eq 'opencode')       { return P $project '.opencode' 'skills' 'project-counsel' }
   if($id -eq 'codex')          { return P $project '.codex' 'skills' 'project-counsel' }
@@ -263,6 +286,12 @@ function Add-InstallTo($list, $seen, $s, $id, $d){
 function Collect-Installs($wantScope, $wantAgent, $project){
   $list = New-Object System.Collections.ArrayList
   $seen = @{}
+  if($Dest){
+    # -Dest overrides every computed destination: exactly one target.
+    $entryScope = if($Global){ 'global' } elseif($Local){ 'local' } else { 'local' }
+    Add-InstallTo $list $seen $entryScope $wantAgent $Dest
+    return $list
+  }
   if($wantScope -ne 'local'){
     foreach($a in $agents){
       if($wantAgent -and $wantAgent -ne $a.id){ continue }
@@ -302,7 +331,7 @@ function Collect-Installs($wantScope, $wantAgent, $project){
       }
     }
   }
-  if($wantAgent){
+  if($wantAgent -and (-not (IsCatalogAgent $wantAgent))){
     # Arbitrary/custom agent ids use the generic fallback destinations.
     if($wantScope -ne 'local'){
       $gd = P $HomeDir '.config' $wantAgent 'skills' 'project-counsel'
@@ -410,8 +439,8 @@ if($Rollback){
       if($ans -ne 'y' -and $ans -ne 'Y' -and $ans -ne 'yes' -and $ans -ne 'YES'){ Log "Skipped."; continue }
     }
     if(Test-Path $dest){
-      if(-not (Test-Path (Join-Path $dest 'SKILL.md'))){
-        Warn "Refusing to replace unrecognized directory: $dest"
+      if(-not (IsProjectCounselDir $dest)){
+        Warn "Refusing to replace unrecognized directory (not a Project Counsel install): $dest"
         continue
       }
       $tmp = "$dest.pc-rollback-tmp.$PID"
@@ -499,8 +528,8 @@ foreach($id in $targets){
   Log "Installing Project Counsel for $(DisplayFor $id) -> $dest"
   if(-not (IsCatalogAgent $id)){ Warn "Generic fallback path - verify against the agent's docs." }
   if(Test-Path $dest){
-    if(-not (Test-Path (Join-Path $dest 'SKILL.md'))){
-      Warn "Refusing to replace unrecognized directory (no SKILL.md): $dest"
+    if(-not (IsProjectCounselDir $dest)){
+      Warn "Refusing to replace unrecognized directory (not a Project Counsel install): $dest"
       continue
     }
     $oldV = Get-ManifestVersion $dest

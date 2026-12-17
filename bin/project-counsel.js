@@ -26,7 +26,10 @@ Options (all optional; missing values are asked interactively):
   --local              Install into the current project only
   --global             Install into the global user location
   --agent NAME         opencode | codex | claude-code | cursor | windsurf |
-                       gemini-cli | github-copilot | cline | roo-code
+                       gemini-cli | github-copilot | cline | roo-code, or any
+                       other CLI agent id (lowercase letters, digits, . _ -)
+  --dest PATH          Custom install directory for any CLI agent (requires
+                       --agent NAME; overrides the computed destination)
   --all                Install into all detected supported agents
   --project PATH       Project directory for local installs (default: cwd)
   --companions LIST    plannotator | cloudflare | both | none | existing
@@ -43,6 +46,7 @@ Options (all optional; missing values are asked interactively):
 Examples:
   npx project-counsel --local --agent opencode --companions none --yes
   npx project-counsel --global --all --companions both --yes
+  npx project-counsel --local --agent my-cli --dest ./.my-cli/skills/project-counsel --companions none --yes
   npx project-counsel --status
   npx project-counsel --check-update
   npx project-counsel@latest --update --yes
@@ -66,6 +70,7 @@ const FLAG_MAP = {
   '--local': '-Local',
   '--global': '-Global',
   '--agent': '-Agent',
+  '--dest': '-Dest',
   '--all': '-All',
   '--project': '-Project',
   '--companions': '-Companions',
@@ -77,7 +82,7 @@ const FLAG_MAP = {
   '--offline': '-Offline',
   '--uninstall': '-Uninstall'
 };
-const VALUE_FLAGS = new Set(['--agent', '--project', '--companions']);
+const VALUE_FLAGS = new Set(['--agent', '--project', '--companions', '--dest']);
 
 function toPowerShellArgs(args) {
   const out = [];

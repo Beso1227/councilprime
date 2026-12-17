@@ -118,10 +118,10 @@ for token in ["plannotator.ai", "docs.plannotator.ai", "Markdown", "Do not silen
 # 8. Installer flags present
 inst_sh = read("install/install.sh")
 inst_ps = read("install/install.ps1")
-for flag in ["--local", "--global", "--agent", "--all", "--project", "--companions", "--help", "--update", "--uninstall",
+for flag in ["--local", "--global", "--agent", "--dest", "--all", "--project", "--companions", "--help", "--update", "--uninstall",
              "--status", "--check-update", "--rollback", "--offline"]:
     ok(f"install.sh supports {flag}", flag in inst_sh)
-for flag in ["-Local", "-Global", "-Agent", "-All", "-Project", "-Companions", "-Help", "-Update", "-Uninstall",
+for flag in ["-Local", "-Global", "-Agent", "-Dest", "-All", "-Project", "-Companions", "-Help", "-Update", "-Uninstall",
              "-Status", "-CheckUpdate", "-Rollback", "-Offline"]:
     ok(f"install.ps1 supports {flag}", flag in inst_ps)
 ok("install.sh has review step", "REVIEW" in inst_sh)
@@ -207,6 +207,27 @@ ok("uninstall.ps1 resolves generic fallback agents",
    ".agents" in uninst_ps and ".config" in uninst_ps and "project-counsel" in uninst_ps)
 ok("uninstall.sh resolves generic fallback agents",
    ".agents" in uninst_sh and ".config" in uninst_sh and "project-counsel" in uninst_sh)
+ok("bin maps --dest for all shells", "'--dest': '-Dest'" in binjs and "'--dest'" in binjs)
+ok("install.sh accepts any simple CLI agent id",
+   "a-z0-9._-" in inst_sh and "is_catalog_agent" in inst_sh)
+ok("install.ps1 accepts any simple CLI agent id",
+   "a-z0-9._-" in inst_ps and "IsCatalogAgent" in inst_ps)
+ok("uninstall.sh supports --dest and custom agent ids",
+   "--dest" in uninst_sh and "a-z0-9._-" in uninst_sh)
+ok("uninstall.ps1 supports -Dest and custom agent ids",
+   "$Dest" in uninst_ps and "a-z0-9._-" in uninst_ps)
+ok("install.sh --dest yields a single target",
+   'if [ -n "$DEST" ]; then' in inst_sh and "overrides every computed destination" in inst_sh)
+ok("install.ps1 -Dest yields a single target",
+   "if($Dest){" in inst_ps and "overrides every computed destination" in inst_ps)
+ok("installers guard replacements with frontmatter check",
+   "is_project_counsel_dir" in inst_sh and "IsProjectCounselDir" in inst_ps
+   and "is_project_counsel_dir" in uninst_sh and "IsProjectCounselDir" in uninst_ps)
+for doc_name, doc_text in [("README.md", read("README.md")),
+                           ("INSTALLATION.md", read("docs/INSTALLATION.md")),
+                           ("generic adapter", read("adapters/generic.md")),
+                           ("agent-support.md", read("docs/agent-support.md"))]:
+    ok(f"{doc_name} documents --dest for any CLI agent", "--dest" in doc_text)
 
 # 10. Scope selector options
 sel = read("assets/audit-selector.md")

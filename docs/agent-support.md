@@ -20,8 +20,9 @@ market**, because new agents appear continuously and many have no documented
 skill/instruction mechanism. What this product guarantees is:
 
 - adapters for all widely used coding agents identifiable at this release,
-- a [generic adapter](../adapters/generic.md) for any other agent that can read
-  a project instruction file,
+- a [generic adapter](../adapters/generic.md) for any other CLI agent — any
+  lowercase id is accepted, and `--dest PATH` installs into that agent's exact
+  documented directory when the default layout does not match,
 - no invented integration paths — unlisted hosts use a clearly labeled fallback
   that the user reviews before accepting, and
 - honest activation levels (automatic / recommendation-based / manual), each

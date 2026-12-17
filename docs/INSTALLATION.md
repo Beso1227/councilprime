@@ -70,10 +70,10 @@ PowerShell equivalents use `-Local`, `-Global`, `-Agent`, `-All`, `-Project`,
 `pwsh -NoProfile -File install/install.ps1 ...`.
 
 ## Options
-`--local` / `--global` (scope), `--agent NAME`, `--all`, `--project PATH`,
-`--companions plannotator|cloudflare|both|none|existing` (detect and reuse
-global/local installs), `--yes`, `--update`, `--status`, `--check-update`,
-`--rollback`, `--offline`, `--uninstall`, `--help`.
+`--local` / `--global` (scope), `--agent NAME`, `--dest PATH`, `--all`,
+`--project PATH`, `--companions plannotator|cloudflare|both|none|existing`
+(detect and reuse global/local installs), `--yes`, `--update`, `--status`,
+`--check-update`, `--rollback`, `--offline`, `--uninstall`, `--help`.
 
 Documented-destination agent ids: `opencode`, `codex`, `claude-code`, `cursor`,
 `windsurf`, `gemini-cli`, `github-copilot`, `cline`, `roo-code`.
@@ -81,9 +81,18 @@ Documented-destination agent ids: `opencode`, `codex`, `claude-code`, `cursor`,
 Also supported: `aider`, `continue`, `sourcegraph-cody`, `tabnine`, `amazon-q`,
 `jetbrains-junie`, `kiro`, `trae`, `qwen-code`, `augment-code`, `openhands`,
 `devin`, `goose`, `zed`, `void`, `kilo-code`, `crush`, `amp`, `droid`, `replit`,
-`antigravity`, `codebuddy`, `iflow-cli`, `codebuff`. Any other simple id uses a
-clearly labeled generic fallback path shown in the review step. Full coverage
-policy: [`docs/agent-support.md`](agent-support.md).
+`antigravity`, `codebuddy`, `iflow-cli`, `codebuff`. Any other CLI agent id
+(lowercase letters, digits, `.`, `_`, `-`) uses a clearly labeled generic
+fallback path shown in the review step. For an agent with a different layout,
+pass `--dest PATH` with `--agent NAME` to install into the exact directory that
+agent reads:
+
+```bash
+npx project-counsel --local --agent my-cli --dest ./.my-cli/skills/project-counsel --companions none --yes
+```
+
+`--dest` also works with `--update`, `--status`, `--rollback`, and
+`--uninstall`. Full coverage policy: [`docs/agent-support.md`](agent-support.md).
 
 ## Updating
 

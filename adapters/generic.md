@@ -17,7 +17,7 @@ If the host has no such mechanism, only external guidance is possible — label
 activation as manual and say so.
 
 ## Installation
-Use a distinct, simple agent id:
+Use a distinct, simple agent id (lowercase letters, digits, `.`, `_`, `-`):
 
 ```bash
 npx project-counsel --agent <agent-id> --local --yes
@@ -28,6 +28,18 @@ fallback** destination (project-local `.agents/<agent-id>/project-counsel`, or
 global `<config>/<agent-id>/skills/project-counsel`) and prints it in the review
 step. Verify that location against the host's current documentation before
 confirming. Nothing is written until you confirm.
+
+If the host reads a different directory, pass that directory explicitly with
+`--dest` (works for named and unlisted agents, and with `--update`, `--status`,
+`--rollback`, and `--uninstall`):
+
+```bash
+npx project-counsel --agent <agent-id> --local \
+  --dest ./.my-cli/skills/project-counsel --companions none --yes
+```
+
+This lets any CLI agent on Windows, macOS, or Linux receive the skill even when
+its layout is not in the built-in catalog.
 
 ## Activation
 Determined by the host. Three honest levels are used throughout this product:
