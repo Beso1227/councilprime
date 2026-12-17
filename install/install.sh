@@ -594,11 +594,8 @@ install_one() {
   # Copy canonical skill + methodology + assets. No symlinks into a dev clone.
   cp "$SRC/SKILL.md" "$dest/SKILL.md"
   cp -R "$SRC/references" "$SRC/adapters" "$SRC/integrations" "$SRC/assets" "$dest/"
-  # Carry license and notice files with every installed copy.
-  for f in LICENSE NOTICE LICENSING.md COMMERCIAL-LICENSE.md TRADEMARK.md; do
-    [ -f "$SRC/$f" ] && cp "$SRC/$f" "$dest/$f"
-  done
-  [ -d "$SRC/legal" ] && cp -R "$SRC/legal" "$dest/legal"
+  # Carry the license file with every installed copy.
+  [ -f "$SRC/LICENSE" ] && cp "$SRC/LICENSE" "$dest/LICENSE"
   if [ "$id" = "codex" ]; then
     codex_base="$(dirname "$(dirname "$dest")")"
     adir="$codex_base/agents"

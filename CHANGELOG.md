@@ -2,6 +2,17 @@
 
 All notable changes to Project Counsel are documented here.
 
+## 3.0.0
+
+- Relicensed back to the **MIT License** — free for everyone to use, modify,
+  distribute, and sell, with no copyleft or commercial-license restrictions.
+- Removed the v2.0.0 dual-licensing files (`NOTICE`, `LICENSING.md`,
+  `COMMERCIAL-LICENSE.md`, `TRADEMARK.md`, and the contributor agreements in
+  `legal/`); no CLA is required for contributions.
+- Installers copy `LICENSE` into installed skill directories.
+- v2.0.0 was AGPL-3.0-only / commercial; v3.0.0 and later, like v1.1.1 and
+  earlier, are MIT.
+
 ## 2.0.0
 
 - Relicensed from MIT to a dual-license model: **GNU Affero General Public

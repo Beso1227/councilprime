@@ -27,9 +27,7 @@ def read(rel: str) -> str:
 
 # 1. Required files
 required = [
-    "SKILL.md", "README.md", "LICENSE", "NOTICE", "LICENSING.md",
-    "COMMERCIAL-LICENSE.md", "TRADEMARK.md", "VERSION", "CHANGELOG.md",
-    "legal/ICLA.md", "legal/CCLA.md",
+    "SKILL.md", "README.md", "LICENSE", "VERSION", "CHANGELOG.md",
     "package.json", "bin/project-counsel.js",
     "references/automatic-invocation.md", "references/audit-selection.md",
     "references/project-discovery.md", "references/whole-product-inspection.md",
@@ -213,35 +211,26 @@ ok("package has author and repository metadata",
 ok("README links contributing and security docs",
    "CONTRIBUTING.md" in readme_text and "SECURITY.md" in readme_text)
 
-# 12. Dual licensing (AGPL-3.0-only + commercial)
+# 12. MIT license (free for all)
 lic = read("LICENSE")
-ok("LICENSE is AGPL-3.0 text",
-   "GNU AFFERO GENERAL PUBLIC LICENSE" in lic and "Version 3, 19 November 2007" in lic)
-ok("LICENSE contains no MIT text", "MIT License" not in lic and "Permission is hereby granted" not in lic)
-notice = read("NOTICE")
-ok("NOTICE names owner and AGPL-3.0-only", "Basem Hany" in notice and "AGPL-3.0-only" in notice)
-ok("package license is AGPL-3.0-only", pkg_obj.get("license") == "AGPL-3.0-only")
-licensing = read("LICENSING.md")
-ok("LICENSING.md explains dual license",
-   "AGPL-3.0-only" in licensing and "commercial" in licensing.lower() and "Beso1227" in licensing)
-ok("TRADEMARK.md requires renaming forks", "different name" in read("TRADEMARK.md").lower())
-comm = read("COMMERCIAL-LICENSE.md")
-ok("commercial license permits closed embedding",
-   "closed-source" in comm.lower() and "internal" in comm.lower())
-ok("commercial license forbids reselling standalone",
-   "standalone" in comm.lower() and "not" in comm.lower())
-icla = read("legal/ICLA.md")
-ccla = read("legal/CCLA.md")
-ok("ICLA grants commercial relicensing", "commercial" in icla.lower() and "AGPL-3.0-only" in icla)
-ok("CCLA grants commercial relicensing", "commercial" in ccla.lower() and "AGPL-3.0-only" in ccla)
-ok("README documents dual license", "AGPL-3.0-only" in readme_text and "LICENSING.md" in readme_text)
-ok("CONTRIBUTING requires CLA", "ICLA" in read("CONTRIBUTING.md") and "CCLA" in read("CONTRIBUTING.md"))
+ok("LICENSE is MIT text",
+   lic.startswith("MIT License") and "Permission is hereby granted, free of charge" in lic)
+ok("LICENSE names the owner", "Copyright (c) 2026 Basem Hany (Beso1227)" in lic)
+ok("LICENSE contains no AGPL text", "GNU AFFERO GENERAL PUBLIC LICENSE" not in lic)
+ok("package license is MIT", pkg_obj.get("license") == "MIT")
+ok("README documents MIT license", "MIT License" in readme_text and "LICENSE" in readme_text)
+ok("CONTRIBUTING documents MIT contributions",
+   "MIT" in read("CONTRIBUTING.md") and "no CLA" in read("CONTRIBUTING.md"))
+for gone in ["NOTICE", "LICENSING.md", "COMMERCIAL-LICENSE.md", "TRADEMARK.md",
+             "legal/ICLA.md", "legal/CCLA.md"]:
+    ok(f"dual-license file removed: {gone}", not (ROOT / gone).exists())
 inst_sh = read("install/install.sh")
 inst_ps = read("install/install.ps1")
-ok("bash installer copies license notices", "LICENSING.md" in inst_sh and "legal" in inst_sh)
-ok("PowerShell installer copies license notices", "LICENSING.md" in inst_ps and "'legal'" in inst_ps)
-ok("package files include license docs",
-   all(f in pkg_obj.get("files", []) for f in ["LICENSE", "LICENSING.md", "TRADEMARK.md", "legal/"]))
+ok("bash installer copies LICENSE", "cp \"$SRC/LICENSE\"" in inst_sh)
+ok("PowerShell installer copies LICENSE", "Copy-Item $licSrc" in inst_ps)
+ok("package files whitelist has no legal dir", "legal/" not in pkg_obj.get("files", []))
+ok("CHANGELOG documents MIT relicensing",
+   "Relicensed back to the **MIT License**" in read("CHANGELOG.md"))
 
 print(f"PASS: {len(PASS)}   FAIL: {len(FAIL)}")
 for f in FAIL:

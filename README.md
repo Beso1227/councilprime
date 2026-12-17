@@ -10,7 +10,7 @@ engineering maturity honestly, detects outdated technology, plans improvements,
 waits for explicit authorization, implements approved work, and proves the
 result with a re-audit.
 
-> **Status - v2.0.0**
+> **Status - v3.0.0**
 > Source: [github.com/Beso1227/project-counsel](https://github.com/Beso1227/project-counsel)
 > (private during development). Install method: `npx`. The npm package is built
 > and ready but **not yet published** — until publication, use `npx .` from a
@@ -305,19 +305,7 @@ feature requests use the templates under `.github/ISSUE_TEMPLATE/`.
 
 ## License
 
-**Dual-licensed** — copyright (C) 2026 Basem Hany (Beso1227):
-
-- **Free / open source:** GNU Affero General Public License v3.0 only
-  (**AGPL-3.0-only**) — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Free for
-  everyone (including companies) who complies with AGPL sharing obligations on
-  distribution and network use of modified versions.
-- **Commercial:** paid license for organizations that need internal use or
-  closed-source embedding without AGPL obligations — see
-  [LICENSING.md](LICENSING.md) and
-  [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md); contact
-  [@Beso1227](https://github.com/Beso1227).
-- **Name / branding:** [TRADEMARK.md](TRADEMARK.md).
-- **Contributions:** [legal/ICLA.md](legal/ICLA.md) and
-  [legal/CCLA.md](legal/CCLA.md).
+**MIT License** — free for everyone to use, modify, distribute, and sell. See
+[LICENSE](LICENSE). Copyright (c) 2026 Basem Hany (Beso1227).
 
 Version: see [VERSION](VERSION). Changes: [CHANGELOG.md](CHANGELOG.md).

@@ -23,17 +23,10 @@ PowerShell for installer changes.
 
 ## License and contributions
 
-Project Counsel is dual-licensed under **AGPL-3.0-only** and a paid commercial
-license — see [LICENSING.md](LICENSING.md).
-
-Before we can merge an outside contribution, you must agree to the
-[Individual CLA](legal/ICLA.md) (and, if you contribute on behalf of an
-organization, have it sign the [Corporate CLA](legal/CCLA.md)). The CLA keeps
-your copyright while granting the maintainer the rights needed to distribute
-your contribution under both AGPL-3.0-only and the commercial license. State
-your agreement in the pull request (for example, "I agree to the Project
-Counsel ICLA") and provide your GitHub username. Do not contribute code you
-cannot license this way.
+Project Counsel is released under the **MIT License** — see
+[LICENSE](LICENSE). By submitting a pull request you agree that your
+contribution is provided under the same MIT License; no CLA is required. Do not
+contribute code you cannot license under MIT.
 
 ## Evidence and honesty
 

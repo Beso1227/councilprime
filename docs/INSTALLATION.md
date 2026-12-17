@@ -74,7 +74,7 @@ Every install writes `.pc-manifest.json` inside the installed skill directory:
 ```json
 {
   "product": "project-counsel",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "installed_at": "2026-12-17T13:59:18Z",
   "scope": "global",
   "agent": "opencode",
