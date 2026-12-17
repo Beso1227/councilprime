@@ -15,10 +15,6 @@ permissions:
   actions: read
   issues: read
 
-concurrency:
-  group: badges
-  cancel-in-progress: false
-
 jobs:
   render:
     name: Render dynamic badges
@@ -51,16 +47,24 @@ jobs:
           cd "$work"
           git init -q
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git fetch -q --depth 1 origin badges 2>/dev/null; then
-            git checkout -q -B badges FETCH_HEAD
-          else
-            git checkout -q --orphan badges
-          fi
-          cp "${GITHUB_WORKSPACE}/dist-badges/"*.svg .
-          git add -A
-          if git diff --cached --quiet; then
-            echo "Dynamic badges are already up to date."
-            exit 0
-          fi
-          git commit -q -m "Update dynamic badges"
-          git push -q origin HEAD:refs/heads/badges
+          for attempt in 1 2 3 4 5; do
+            if git fetch -q --depth 1 origin badges 2>/dev/null; then
+              git checkout -q -B badges FETCH_HEAD
+            else
+              git checkout -q --orphan badges 2>/dev/null || git checkout -q -B badges
+            fi
+            cp "${GITHUB_WORKSPACE}/dist-badges/"*.svg .
+            git add -A
+            if git diff --cached --quiet; then
+              echo "Dynamic badges are already up to date."
+              exit 0
+            fi
+            git commit -q -m "Update dynamic badges"
+            if git push -q origin HEAD:refs/heads/badges; then
+              exit 0
+            fi
+            echo "push race detected; retrying (${attempt}/5)"
+            sleep 3
+          done
+          echo "failed to publish badges after retries" >&2
+          exit 1
